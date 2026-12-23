@@ -21,7 +21,7 @@ import {
 } from 'recharts';
 import { useAppData } from '@/context/AppDataContext';
 import { t } from '@/i18n/translations';
-import { ballsToOversDisplay, calculateAge, isUnder18 } from '@/lib/utils';
+import { ballsToOversDisplay, calculateAge, formatDisplayDate, isUnder18 } from '@/lib/utils';
 import {
   Button,
   Card,
@@ -657,7 +657,7 @@ export const PassportPage: React.FC = () => {
                   {auditLogs.slice(0, 3).map((log) => (
                     <div key={log.id} className="text-[11px] text-slate-500 py-0.5">
                       • {log.action.replace(/_/g, ' ')} by {log.actorName ?? 'System'} (
-                      {log.createdAt.slice(0, 10)})
+                      {formatDisplayDate(log.createdAt)})
                     </div>
                   ))}
                 </div>
@@ -689,7 +689,9 @@ export const PassportPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {playerSessions.slice(0, 10).map((s) => (
                     <tr key={s.id}>
-                      <td className="py-2.5 pr-4 font-medium text-slate-900">{s.sessionDate}</td>
+                      <td className="py-2.5 pr-4 font-medium text-slate-900">
+                        {formatDisplayDate(s.sessionDate)}
+                      </td>
                       <td className="py-2.5 pr-4 text-slate-700">{s.organisationName}</td>
                       <td className="py-2.5 pr-4 capitalize text-slate-600">
                         {s.sessionType.replace('_', ' ')}

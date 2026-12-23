@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Building2, ShieldAlert } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
+import { formatDisplayDate } from '@/lib/utils';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Primitives';
 import type { Organisation } from '@/types/domain';
 
@@ -138,7 +139,7 @@ export const PlatformAdminPage: React.FC = () => {
               {pack.name} ({pack.code} v{pack.version})
             </CardTitle>
             <p className="text-xs text-slate-500 mt-1">
-              Source: {pack.source} • Effective: {pack.effectiveDate}
+              Source: {pack.source} • Effective: {formatDisplayDate(pack.effectiveDate)}
             </p>
           </CardHeader>
           <CardContent className="overflow-x-auto">
@@ -206,7 +207,7 @@ export const PlatformAdminPage: React.FC = () => {
           {auditLogs.slice(0, 10).map((log) => (
             <div key={log.id} className="rounded border border-slate-100 p-2 text-slate-700">
               <span className="font-semibold">{log.action}</span> • {log.entityType} ({log.entityId})
-              • {log.createdAt.slice(0, 16).replace('T', ' ')}
+              • {formatDisplayDate(log.createdAt)} {log.createdAt.slice(11, 16)}
             </div>
           ))}
         </CardContent>

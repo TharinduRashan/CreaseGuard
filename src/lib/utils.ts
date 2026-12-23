@@ -45,6 +45,32 @@ export function toIsoDate(date: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+const MONTHS_SHORT = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
+export function formatDisplayDate(input?: string | null): string {
+  if (!input) return '—';
+  const datePart = input.slice(0, 10);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+  if (!match) return input;
+  const [, year, monthStr, day] = match;
+  const monthIdx = Number(monthStr) - 1;
+  const monthName = MONTHS_SHORT[monthIdx] ?? monthStr;
+  return `${year} ${monthName} ${day}`;
+}
+
 export function addDays(isoDate: string, deltaDays: number): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));

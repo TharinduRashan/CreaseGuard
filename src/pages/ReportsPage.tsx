@@ -2,6 +2,7 @@ import React from 'react';
 import { Bell, Check, FileBarChart2 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { t } from '@/i18n/translations';
+import { formatDisplayDate } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, ReadinessPill } from '@/components/ui/Primitives';
 
 export const ReportsPage: React.FC = () => {
@@ -109,7 +110,7 @@ export const ReportsPage: React.FC = () => {
                   <div className="font-semibold text-slate-900">{n.title}</div>
                   <p className="text-slate-600 mt-0.5">{n.body}</p>
                   <div className="text-[10px] text-slate-400 mt-1">
-                    {n.eventType} • {n.createdAt.slice(0, 16).replace('T', ' ')}
+                    {n.eventType} • {formatDisplayDate(n.createdAt)} {n.createdAt.slice(11, 16)}
                   </div>
                 </div>
                 {!n.readAt && (

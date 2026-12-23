@@ -4,7 +4,7 @@ import { Camera, CheckCircle2, Info, Shield, Upload } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { t } from '@/i18n/translations';
 import { computePoseMetrics2D, type Point2D, type PoseMetrics2D } from '@/lib/pose-geometry';
-import { toIsoDate } from '@/lib/utils';
+import { formatDisplayDate, toIsoDate } from '@/lib/utils';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Primitives';
 
 const POSE_CONNECTIONS: Array<[number, number]> = [
@@ -364,7 +364,7 @@ export const ActionCheckPage: React.FC = () => {
               <div key={a.id} className="rounded-lg border border-slate-200 p-3 space-y-1">
                 <div className="flex items-center justify-between font-semibold text-slate-900">
                   <span>
-                    {a.recordedDate} •{' '}
+                    {formatDisplayDate(a.recordedDate)} •{' '}
                     {a.coachConfirmed ? 'Coach Confirmed' : 'Automated Estimate'}
                   </span>
                   <span>

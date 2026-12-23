@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_GUIDELINE_PACKS, resolveGuidelineRule } from '@/lib/guidelines';
 import { computePoseMetrics2D } from '@/lib/pose-geometry';
-import { addDays, deriveAgeGroup, isUnder18 } from '@/lib/utils';
+import { addDays, deriveAgeGroup, formatDisplayDate, isUnder18 } from '@/lib/utils';
 import { calculateWorkloadAndReadiness } from '@/lib/workload-engine';
 import type { BowlingSession, CheckIn, PlayerConsent, PlayerPassport } from '@/types/domain';
 
@@ -249,5 +249,6 @@ describe('CreaseGuard Critical Scenarios (A–F)', () => {
 
     expect(result.acwrSufficientData).toBe(true);
     expect(result.acwrRatio).toBe(2); // 48 acute / ((48+48)/4 = 24 chronic)
+    expect(formatDisplayDate('2005-11-08')).toBe('2005 Nov 08');
   });
 });

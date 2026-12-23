@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertOctagon, CheckCircle2, HeartPulse } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { t } from '@/i18n/translations';
+import { formatDisplayDate } from '@/lib/utils';
 import {
   Button,
   Card,
@@ -213,7 +214,9 @@ export const CheckInPage: React.FC = () => {
               className="flex items-center justify-between rounded-lg border border-slate-100 p-3 text-xs"
             >
               <div>
-                <span className="font-semibold text-slate-900">{c.recordedAt.slice(0, 10)}</span>
+                <span className="font-semibold text-slate-900">
+                  {formatDisplayDate(c.recordedAt)}
+                </span>
                 <span className="text-slate-600 ml-2">
                   Back: {c.lowerBackPain} • Soreness: {c.muscleSoreness} • Sleep: {c.sleepQuality}
                 </span>

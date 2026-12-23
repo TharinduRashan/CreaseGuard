@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import { useAppData } from '@/context/AppDataContext';
 import { t } from '@/i18n/translations';
-import { toIsoDate } from '@/lib/utils';
+import { formatDisplayDate, toIsoDate } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, ReadinessPill } from '@/components/ui/Primitives';
 import type { AgeGroup, ReadinessStatus } from '@/types/domain';
 
@@ -104,7 +104,7 @@ export const SquadDashboardPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">{t(language, 'navSquad')}</h1>
         <p className="text-sm text-slate-600">
-          Showing only bowlers with active, player/parent-approved consent ({today}).
+          Showing only bowlers with active, player/parent-approved consent ({formatDisplayDate(today)}).
         </p>
       </div>
 
@@ -275,7 +275,9 @@ export const SquadDashboardPage: React.FC = () => {
                     {r.workload?.rolling7DayBalls} balls
                   </td>
                   <td className="py-3 pr-4">{r.workload?.rolling7DayBowlingDays} / 7d</td>
-                  <td className="py-3 pr-4 text-slate-600">{r.lastSessionDate}</td>
+                  <td className="py-3 pr-4 text-slate-600">
+                    {r.lastSessionDate === 'None' ? 'None' : formatDisplayDate(r.lastSessionDate)}
+                  </td>
                   <td className="py-3 pr-4">
                     <ReadinessPill status={r.workload?.readinessStatus ?? 'green'} size="sm" />
                   </td>
