@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -10,14 +10,12 @@ import {
   Globe,
   HeartPulse,
   LogOut,
-  Menu,
   Shield,
   ShieldAlert,
   UserCheck,
   Users,
   Wifi,
   WifiOff,
-  X,
 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { LANGUAGE_LABELS, t } from '@/i18n/translations';
@@ -46,7 +44,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     syncOfflineQueue,
   } = useAppData();
 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
 
   const pendingSyncCount = offlineQueue.filter((i) => i.status !== 'synchronized').length;
@@ -120,7 +117,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const bottomTabs = visibleNav.slice(0, 5);
 
   const handleSignOut = async () => {
-    setMobileMenuOpen(false);
     await signOutSupabase();
     navigate('/auth');
   };
@@ -185,81 +181,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </div>
       </aside>
 
-      {/* Mobile Left-Side Slide-Over Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/30 backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className="relative z-10 flex w-72 max-w-[82vw] flex-col bg-white shadow-2xl border-r border-black/[0.08] h-full animate-ios-in">
-            <div className="flex items-center justify-between px-4 py-4 border-b border-black/[0.06]">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16A34A] text-white">
-                  <Shield className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-[#1D1D1F]">CreaseGuard</div>
-                  <div className="text-[11px] text-[#6E6E73]">Bowling Passport</div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-full p-2 text-[#6E6E73] hover:bg-[#F5F5F7]"
-                aria-label="Close menu"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
-              {visibleNav.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition-all active:scale-[0.98]',
-                      isActive ? 'bg-[#16A34A] text-white' : 'text-[#1D1D1F] hover:bg-[#F5F5F7]'
-                    )
-                  }
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                  {item.to === '/reports' && unreadNotifications > 0 && (
-                    <span className="ml-auto rounded-full bg-[#FF3B30] px-2 py-0.5 text-[10px] font-bold text-white">
-                      {unreadNotifications}
-                    </span>
-                  )}
-                </NavLink>
-              ))}
-            </nav>
-
-            <div className="border-t border-black/[0.06] p-4 space-y-3 bg-[#F5F5F7]/60">
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-[#1D1D1F]">
-                  {currentUser?.fullName ?? 'Guest'}
-                </div>
-                <div className="text-xs capitalize text-[#6E6E73]">
-                  {currentUser?.role.replace('_', ' ')}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#FF3B30]/20 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#FF3B30] active:scale-[0.98]"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Sign Out</span>
-              </button>
-            </div>
-          </aside>
-        </div>
-      )}
-
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-68 flex flex-col min-h-screen min-w-0">
         {/* Apple Frosted White Header */}
@@ -273,14 +194,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
           <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
             <div className="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="rounded-xl p-2 text-[#1D1D1F] hover:bg-[#F5F5F7] active:scale-95 lg:hidden shrink-0"
-                aria-label="Open menu"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
               <div className="flex items-center gap-2 lg:hidden min-w-0">
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#16A34A] text-white">
                   <Activity className="h-4 w-4" />
@@ -338,6 +251,16 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 {unreadNotifications > 0 && (
                   <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#FF3B30] ring-2 ring-white" />
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="rounded-full p-2 text-[#6E6E73] transition-colors hover:bg-[#F5F5F7] hover:text-[#FF3B30] active:scale-95 lg:hidden"
+                aria-label="Sign out"
+                title="Sign out"
+              >
+                <LogOut className="h-4 w-4" />
               </button>
             </div>
           </div>
