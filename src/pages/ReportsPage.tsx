@@ -25,8 +25,8 @@ export const ReportsPage: React.FC = () => {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">{t(language, 'navReports')}</h1>
-        <p className="text-sm text-slate-600">
-          {t(language, 'weeklySummaryTitle')} & event-based notification centre.
+        <p className="text-sm text-[#6E6E73]">
+          {t(language, 'weeklySummaryTitle')} &amp; alerts.
         </p>
       </div>
 
@@ -91,8 +91,8 @@ export const ReportsPage: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-cyan-600" />
-            Notification Centre (In-App + External Delivery Interface)
+            <Bell className="h-4 w-4 text-[#16A34A]" />
+            Notifications
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
