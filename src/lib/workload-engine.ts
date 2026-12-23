@@ -30,30 +30,57 @@ export function calculateWorkloadAndReadiness(
   const packs = input.guidelinePacks ?? DEFAULT_GUIDELINE_PACKS;
   const { pack, rule } = resolveGuidelineRule(packs, input.passport.guidelinePackCode, ageGroup);
 
-  // Filter sessions up to referenceDate for this player (combining ALL approved organisations)
+  // Exclude rejected sessions; include confirmed, corrected, and provisional (awaiting_coach_confirmation)
+  // so unconfirmed sessions never disappear from injury-prevention awareness.
   const playerSessions = input.sessions.filter(
-    (s) => s.playerId === input.passport.id && s.sessionDate <= referenceDate
+    (s) =>
+      s.playerId === input.passport.id &&
+      s.sessionDate <= referenceDate &&
+      s.status !== 'rejected'
   );
 
-  // Group deliveries by date
+  // Group deliveries by date (combined + verified vs provisional)
   const ballsByDate = new Map<string, number>();
+  const confirmedByDate = new Map<string, number>();
+  const pendingByDate = new Map<string, number>();
+
   for (const s of playerSessions) {
     ballsByDate.set(s.sessionDate, (ballsByDate.get(s.sessionDate) ?? 0) + s.deliveries);
+    if (s.status === 'awaiting_coach_confirmation') {
+      pendingByDate.set(s.sessionDate, (pendingByDate.get(s.sessionDate) ?? 0) + s.deliveries);
+    } else {
+      confirmedByDate.set(
+        s.sessionDate,
+        (confirmedByDate.get(s.sessionDate) ?? 0) + s.deliveries
+      );
+    }
   }
 
-  // 1. Daily delivery total
+  // 1. Daily delivery totals
   const dailyBalls = ballsByDate.get(referenceDate) ?? 0;
+  const confirmedDailyBalls = confirmedByDate.get(referenceDate) ?? 0;
+  const pendingDailyBalls = pendingByDate.get(referenceDate) ?? 0;
 
-  // 2. Rolling 7-day delivery total & 3. Bowling days in rolling week
+  // 2. Rolling 7-day delivery totals & 3. Bowling days in rolling week
   const weekStart = addDays(referenceDate, -6);
   let rolling7DayBalls = 0;
+  let confirmedRolling7DayBalls = 0;
+  let pendingRolling7DayBalls = 0;
   let rolling7DayBowlingDays = 0;
+
   for (let i = 0; i < 7; i += 1) {
     const d = addDays(weekStart, i);
     const balls = ballsByDate.get(d) ?? 0;
     rolling7DayBalls += balls;
+    confirmedRolling7DayBalls += confirmedByDate.get(d) ?? 0;
+    pendingRolling7DayBalls += pendingByDate.get(d) ?? 0;
     if (balls > 0) rolling7DayBowlingDays += 1;
   }
+
+  const includesProvisionalSessions = pendingRolling7DayBalls > 0 || pendingDailyBalls > 0;
+  const workloadPolicyNote = includesProvisionalSessions
+    ? `Includes ${pendingRolling7DayBalls} provisional balls awaiting coach confirmation (${confirmedRolling7DayBalls} confirmed in 7d). Rejected sessions are excluded.`
+    : 'All counted deliveries are coach-confirmed. Rejected sessions are excluded.';
 
   // 4. Consecutive bowling days ending on referenceDate
   let consecutiveBowlingDays = 0;
@@ -229,7 +256,13 @@ export function calculateWorkloadAndReadiness(
     ageGroup,
     guidelinePackName: pack?.name ?? 'No active guideline pack',
     dailyBalls,
+    confirmedDailyBalls,
+    pendingDailyBalls,
     rolling7DayBalls,
+    confirmedRolling7DayBalls,
+    pendingRolling7DayBalls,
+    includesProvisionalSessions,
+    workloadPolicyNote,
     rolling7DayBowlingDays,
     consecutiveBowlingDays,
     fourWeekHistory,

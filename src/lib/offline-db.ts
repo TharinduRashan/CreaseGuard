@@ -1,11 +1,21 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { BowlingSession, CheckIn, OfflineQueueItem, SyncStatus } from '@/types/domain';
+import type {
+  BowlingSession,
+  CheckIn,
+  OfflineQueueItem,
+  PlayerPassport,
+  SyncStatus,
+} from '@/types/domain';
 
 interface CreaseGuardDB extends DBSchema {
   offline_queue: {
     key: string;
     value: OfflineQueueItem;
     indexes: { 'by-status': SyncStatus };
+  };
+  cached_passports: {
+    key: string;
+    value: PlayerPassport;
   };
   cached_sessions: {
     key: string;
@@ -21,11 +31,14 @@ let dbPromise: Promise<IDBPDatabase<CreaseGuardDB>> | null = null;
 
 function getDb(): Promise<IDBPDatabase<CreaseGuardDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<CreaseGuardDB>('creaseguard-offline-v1', 1, {
+    dbPromise = openDB<CreaseGuardDB>('creaseguard-offline-v1', 2, {
       upgrade(db) {
         if (!db.objectStoreNames.contains('offline_queue')) {
           const queueStore = db.createObjectStore('offline_queue', { keyPath: 'id' });
           queueStore.createIndex('by-status', 'status');
+        }
+        if (!db.objectStoreNames.contains('cached_passports')) {
+          db.createObjectStore('cached_passports', { keyPath: 'id' });
         }
         if (!db.objectStoreNames.contains('cached_sessions')) {
           db.createObjectStore('cached_sessions', { keyPath: 'id' });
@@ -77,6 +90,20 @@ export async function removeSyncedOlderItems(keepCount = 25): Promise<void> {
   for (const item of synced.slice(keepCount)) {
     await db.delete('offline_queue', item.id);
   }
+}
+
+export async function cachePassportsLocally(passports: PlayerPassport[]): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction('cached_passports', 'readwrite');
+  for (const p of passports) {
+    await tx.store.put(p);
+  }
+  await tx.done;
+}
+
+export async function getCachedPassports(): Promise<PlayerPassport[]> {
+  const db = await getDb();
+  return db.getAll('cached_passports');
 }
 
 export async function cacheSessionsLocally(sessions: BowlingSession[]): Promise<void> {

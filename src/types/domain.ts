@@ -23,7 +23,8 @@ export type SessionType =
 export type SessionStatus =
   | 'confirmed'
   | 'awaiting_coach_confirmation'
-  | 'corrected';
+  | 'corrected'
+  | 'rejected';
 
 export type PainLevel = 'none' | 'mild' | 'moderate' | 'severe';
 
@@ -103,6 +104,19 @@ export interface GuardianLink {
   guardianEmail: string;
   relationship: string;
   isPrimary: boolean;
+}
+
+export interface GuardianLinkRequest {
+  id: string;
+  playerId: string;
+  parentProfileId: string;
+  parentName: string;
+  parentEmail: string;
+  relationship: string;
+  verificationNote?: string;
+  status: 'pending_player' | 'approved' | 'rejected' | 'revoked';
+  decidedAt?: string;
+  createdAt: string;
 }
 
 export interface CoachAccessRequest {
@@ -204,7 +218,13 @@ export interface WorkloadCalculationResult {
   ageGroup: AgeGroup;
   guidelinePackName: string;
   dailyBalls: number;
+  confirmedDailyBalls: number;
+  pendingDailyBalls: number;
   rolling7DayBalls: number;
+  confirmedRolling7DayBalls: number;
+  pendingRolling7DayBalls: number;
+  includesProvisionalSessions: boolean;
+  workloadPolicyNote: string;
   rolling7DayBowlingDays: number;
   consecutiveBowlingDays: number;
   fourWeekHistory: Array<{

@@ -8,6 +8,7 @@ import type {
   CoachAccessRequest,
   GuidelinePack,
   GuardianLink,
+  GuardianLinkRequest,
   Organisation,
   OrganisationMember,
   PlayerConsent,
@@ -23,6 +24,7 @@ export interface SupabaseHydrationPayload {
   orgMembers: OrganisationMember[];
   passports: PlayerPassport[];
   guardians: GuardianLink[];
+  guardianRequests: GuardianLinkRequest[];
   accessRequests: CoachAccessRequest[];
   consents: PlayerConsent[];
   sessions: BowlingSession[];
@@ -45,6 +47,7 @@ export async function fetchSupabaseWorkspace(
     orgMembersRes,
     passportsRes,
     guardiansRes,
+    guardianReqsRes,
     requestsRes,
     consentsRes,
     sessionsRes,
@@ -62,6 +65,10 @@ export async function fetchSupabaseWorkspace(
     supabase.from('organisation_members').select('*'),
     supabase.from('player_passports').select('*, profiles(full_name, avatar_url)'),
     supabase.from('guardians').select('*, profiles(full_name, email)'),
+    supabase
+      .from('guardian_link_requests')
+      .select('*, profiles!guardian_link_requests_parent_profile_id_fkey(full_name, email)')
+      .order('created_at', { ascending: false }),
     supabase
       .from('coach_access_requests')
       .select('*, organisations(name), profiles!coach_access_requests_coach_profile_id_fkey(full_name)')
@@ -153,6 +160,22 @@ export async function fetchSupabaseWorkspace(
       guardianEmail: prof?.email ?? '',
       relationship: g.relationship,
       isPrimary: g.is_primary,
+    };
+  });
+
+  const guardianRequests: GuardianLinkRequest[] = (guardianReqsRes.data ?? []).map((gr) => {
+    const prof = gr.profiles as { full_name?: string; email?: string } | null;
+    return {
+      id: gr.id,
+      playerId: gr.player_id,
+      parentProfileId: gr.parent_profile_id,
+      parentName: prof?.full_name ?? 'Parent / Guardian',
+      parentEmail: prof?.email ?? '',
+      relationship: gr.relationship,
+      verificationNote: gr.verification_note ?? undefined,
+      status: gr.status,
+      decidedAt: gr.decided_at ?? undefined,
+      createdAt: gr.created_at,
     };
   });
 
@@ -340,6 +363,7 @@ export async function fetchSupabaseWorkspace(
     orgMembers,
     passports,
     guardians,
+    guardianRequests,
     accessRequests,
     consents,
     sessions,

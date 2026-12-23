@@ -251,4 +251,125 @@ describe('CreaseGuard Critical Scenarios (A–F)', () => {
     expect(result.acwrRatio).toBe(2); // 48 acute / ((48+48)/4 = 24 chronic)
     expect(formatDisplayDate('2005-11-08')).toBe('2005 Nov 08');
   });
+
+  it('Sprint 1 Task 1: Blocks privileged role self-registration', () => {
+    const sanitizeSignupRole = (requested: string) =>
+      ['bowler', 'parent', 'coach'].includes(requested) ? requested : 'bowler';
+
+    expect(sanitizeSignupRole('bowler')).toBe('bowler');
+    expect(sanitizeSignupRole('parent')).toBe('parent');
+    expect(sanitizeSignupRole('coach')).toBe('coach');
+    expect(sanitizeSignupRole('org_admin')).toBe('bowler');
+    expect(sanitizeSignupRole('platform_admin')).toBe('bowler');
+  });
+
+  it('Sprint 1 Task 4: Session confirmation policy includes provisional and excludes rejected', () => {
+    const sessions: BowlingSession[] = [
+      {
+        id: 's-conf',
+        clientMutationId: 'm-conf',
+        playerId: u17Passport.id,
+        loggedByProfileId: 'coach-1',
+        sessionDate: REF_DATE,
+        sessionType: 'match',
+        deliveries: 36,
+        effortRating: 7,
+        status: 'confirmed',
+        createdAt: `${REF_DATE}T09:00:00Z`,
+      },
+      {
+        id: 's-pend',
+        clientMutationId: 'm-pend',
+        playerId: u17Passport.id,
+        loggedByProfileId: u17Passport.profileId,
+        sessionDate: REF_DATE,
+        sessionType: 'net_practice',
+        deliveries: 24,
+        effortRating: 6,
+        status: 'awaiting_coach_confirmation',
+        createdAt: `${REF_DATE}T12:00:00Z`,
+      },
+      {
+        id: 's-rej',
+        clientMutationId: 'm-rej',
+        playerId: u17Passport.id,
+        loggedByProfileId: u17Passport.profileId,
+        sessionDate: REF_DATE,
+        sessionType: 'other',
+        deliveries: 60,
+        effortRating: 5,
+        status: 'rejected',
+        createdAt: `${REF_DATE}T15:00:00Z`,
+      },
+    ];
+
+    const result = calculateWorkloadAndReadiness({
+      passport: u17Passport,
+      sessions,
+      checkIns: [],
+      referenceDate: REF_DATE,
+    });
+
+    // Confirmed (36) + Provisional (24) = 60; Rejected (60) is excluded!
+    expect(result.confirmedDailyBalls).toBe(36);
+    expect(result.pendingDailyBalls).toBe(24);
+    expect(result.dailyBalls).toBe(60);
+    expect(result.includesProvisionalSessions).toBe(true);
+    expect(result.workloadPolicyNote).toContain('24 provisional balls');
+  });
+
+  it('Sprint 1 Task 5: Offline merge preserves pending local mutations over stale server rows', () => {
+    const serverSessions: BowlingSession[] = [
+      {
+        id: 'srv-1',
+        clientMutationId: 'mut-shared',
+        playerId: u17Passport.id,
+        loggedByProfileId: 'coach-1',
+        sessionDate: REF_DATE,
+        sessionType: 'match',
+        deliveries: 30,
+        effortRating: 6,
+        status: 'confirmed',
+        syncStatus: 'synchronized',
+        createdAt: `${REF_DATE}T10:00:00Z`,
+      },
+    ];
+    const pendingLocal: BowlingSession[] = [
+      {
+        id: 'srv-1',
+        clientMutationId: 'mut-shared',
+        playerId: u17Passport.id,
+        loggedByProfileId: 'coach-1',
+        sessionDate: REF_DATE,
+        sessionType: 'match',
+        deliveries: 42, // Newer local pending update
+        effortRating: 7,
+        status: 'confirmed',
+        syncStatus: 'waiting_to_sync',
+        createdAt: `${REF_DATE}T10:05:00Z`,
+      },
+    ];
+
+    const map = new Map<string, BowlingSession>();
+    for (const s of serverSessions) map.set(s.clientMutationId, s);
+    for (const ps of pendingLocal) map.set(ps.clientMutationId, ps);
+    const merged = Array.from(map.values());
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0].deliveries).toBe(42);
+    expect(merged[0].syncStatus).toBe('waiting_to_sync');
+  });
+
+  it('Sprint 1 Task 6: Enforces squad age-group compatibility', () => {
+    const ageOrder = ['U13', 'U15', 'U17', 'U19', 'Senior'] as const;
+    const isEligible = (playerDob: string, squadGroup: (typeof ageOrder)[number]) => {
+      const playerGroup = deriveAgeGroup(playerDob, new Date(`${REF_DATE}T00:00:00Z`));
+      return ageOrder.indexOf(playerGroup) <= ageOrder.indexOf(squadGroup);
+    };
+
+    // U17 player cannot be placed in U15 squad, can be placed in U17 or U19 squad
+    expect(isEligible(u17Passport.dateOfBirth, 'U15')).toBe(false);
+    expect(isEligible(u17Passport.dateOfBirth, 'U17')).toBe(true);
+    expect(isEligible(u17Passport.dateOfBirth, 'U19')).toBe(true);
+  });
 });

@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   AlertTriangle,
   Building2,
   Check,
   ChevronRight,
+  HeartHandshake,
   QrCode,
   ShieldCheck,
   ShieldOff,
@@ -35,12 +37,17 @@ import {
 type PassportTab = 'overview' | 'sessions' | 'access';
 
 export const PassportPage: React.FC = () => {
+  const { playerId: routePlayerId } = useParams<{ playerId?: string }>();
+  const navigate = useNavigate();
+
   const {
     mode,
     language,
     currentUser,
     authorizedPassports,
     organisations,
+    guardians,
+    guardianRequests,
     consents,
     accessRequests,
     sessions,
@@ -49,20 +56,34 @@ export const PassportPage: React.FC = () => {
     guidelinePacks,
     getPlayerWorkload,
     createMyPassport,
+    requestGuardianLinkByPassportCode,
+    respondToGuardianRequest,
+    revokeGuardianLink,
     requestCoachAccessByQr,
     respondToAccessRequest,
     revokeConsent,
     confirmSession,
+    correctSession,
+    rejectSession,
     acknowledgeAlert,
   } = useAppData();
 
   const [activeTab, setActiveTab] = useState<PassportTab>('overview');
-  const [selectedPlayerId, setSelectedPlayerId] = useState<string>('');
   const [qrInput, setQrInput] = useState('');
   const [qrOrgId, setQrOrgId] = useState(organisations[0]?.id ?? '');
   const [qrNotes, setQrNotes] = useState('');
   const [qrMessage, setQrMessage] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
+
+  // Parent-child linking form
+  const [linkPassportCode, setLinkPassportCode] = useState('');
+  const [linkRelationship, setLinkRelationship] = useState('Parent');
+  const [linkNote, setLinkNote] = useState('');
+  const [linkMessage, setLinkMessage] = useState<string | null>(null);
+
+  // Inline session correction state
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [editDeliveries, setEditDeliveries] = useState<number>(0);
 
   // Onboarding state for new live Supabase bowlers
   const [dob, setDob] = useState('2010-05-14');
@@ -73,10 +94,17 @@ export const PassportPage: React.FC = () => {
   const [emergencyName, setEmergencyName] = useState('');
   const [emergencyPhone, setEmergencyPhone] = useState('');
 
+  const notFoundForRoute = Boolean(
+    routePlayerId && !authorizedPassports.some((p) => p.id === routePlayerId)
+  );
+
   const activePassport = useMemo(() => {
     if (authorizedPassports.length === 0) return null;
-    return authorizedPassports.find((p) => p.id === selectedPlayerId) ?? authorizedPassports[0];
-  }, [authorizedPassports, selectedPlayerId]);
+    if (routePlayerId) {
+      return authorizedPassports.find((p) => p.id === routePlayerId) ?? null;
+    }
+    return authorizedPassports[0];
+  }, [authorizedPassports, routePlayerId]);
 
   const workload = useMemo(
     () => (activePassport ? getPlayerWorkload(activePassport.id) : null),
@@ -90,6 +118,19 @@ export const PassportPage: React.FC = () => {
         : [],
     [activePassport, consents]
   );
+
+  const playerGuardians = useMemo(
+    () =>
+      activePassport ? guardians.filter((g) => g.playerId === activePassport.id) : [],
+    [activePassport, guardians]
+  );
+
+  const pendingGuardianReqs = useMemo(() => {
+    if (!currentUser || currentUser.role !== 'bowler' || !activePassport) return [];
+    return guardianRequests.filter(
+      (r) => r.playerId === activePassport.id && r.status === 'pending_player'
+    );
+  }, [currentUser, activePassport, guardianRequests]);
 
   const playerRequests = useMemo(() => {
     if (!currentUser) return [];
@@ -144,6 +185,20 @@ export const PassportPage: React.FC = () => {
     }
   };
 
+  const handleGuardianRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await requestGuardianLinkByPassportCode({
+      passportCode: linkPassportCode,
+      relationship: linkRelationship,
+      verificationNote: linkNote,
+    });
+    setLinkMessage(res.message);
+    if (res.ok) {
+      setLinkPassportCode('');
+      setLinkNote('');
+    }
+  };
+
   const handleCreatePassport = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await createMyPassport({
@@ -176,7 +231,7 @@ export const PassportPage: React.FC = () => {
           <select
             aria-label="Select Authorised Bowler"
             value={activePassport?.id ?? ''}
-            onChange={(e) => setSelectedPlayerId(e.target.value)}
+            onChange={(e) => navigate(`/passport/${e.target.value}`)}
             className="rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1D1D1F] shadow-2xs"
           >
             {authorizedPassports.map((p) => (
@@ -194,7 +249,103 @@ export const PassportPage: React.FC = () => {
         </div>
       )}
 
-      {/* Pending Access Requests (Always surfaced cleanly when action needed) */}
+      {/* Parent: Link Child by Passport Code */}
+      {currentUser?.role === 'parent' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <HeartHandshake className="h-5 w-5 text-[#16A34A]" />
+              Link Child by Passport Code
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <form onSubmit={handleGuardianRequest} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <input
+                type="text"
+                required
+                placeholder="Child's Passport Code"
+                value={linkPassportCode}
+                onChange={(e) => setLinkPassportCode(e.target.value)}
+                className="rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#16A34A] focus:outline-none"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Relationship (e.g. Father)"
+                value={linkRelationship}
+                onChange={(e) => setLinkRelationship(e.target.value)}
+                className="rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Verification note (optional)"
+                value={linkNote}
+                onChange={(e) => setLinkNote(e.target.value)}
+                className="rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm"
+              />
+              <Button type="submit">Request Link</Button>
+            </form>
+            {linkMessage && (
+              <p className="text-xs font-medium text-[#15803D]">{linkMessage}</p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Pending Parent/Guardian Link Requests (for Bowler) */}
+      {pendingGuardianReqs.length > 0 && (
+        <Card className="border-[#16A34A]/30 bg-[#16A34A]/[0.05]">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[#15803D]">
+              <HeartHandshake className="h-5 w-5" />
+              Parent / Guardian Link Requests
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {pendingGuardianReqs.map((gr) => (
+              <div
+                key={gr.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-white p-3.5 border border-black/[0.06]"
+              >
+                <div>
+                  <div className="text-sm font-semibold text-[#1D1D1F]">
+                    {gr.parentName} ({gr.relationship})
+                  </div>
+                  <div className="text-xs text-[#6E6E73]">
+                    {gr.parentEmail}
+                    {gr.verificationNote ? ` • "${gr.verificationNote}"` : ''}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      void respondToGuardianRequest(gr.id, true).then((r) => setActionMsg(r.message))
+                    }
+                  >
+                    <Check className="h-4 w-4" />
+                    Approve
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      void respondToGuardianRequest(gr.id, false).then((r) =>
+                        setActionMsg(r.message)
+                      )
+                    }
+                  >
+                    <X className="h-4 w-4" />
+                    Decline
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Pending Coach Access Requests */}
       {playerRequests.length > 0 && (
         <Card className="border-[#FF9500]/40 bg-[#FF9500]/[0.06]">
           <CardHeader>
@@ -289,7 +440,18 @@ export const PassportPage: React.FC = () => {
         </Card>
       )}
 
-      {!activePassport || !workload ? (
+      {notFoundForRoute ? (
+        <Card>
+          <CardContent className="py-12 text-center space-y-3">
+            <p className="text-sm font-semibold text-[#1D1D1F]">
+              Bowler not found or access not authorised.
+            </p>
+            <Button size="sm" variant="outline" onClick={() => navigate('/')}>
+              Return to My Authorised Passports
+            </Button>
+          </CardContent>
+        </Card>
+      ) : !activePassport || !workload ? (
         mode === 'supabase' && currentUser?.role === 'bowler' ? (
           <Card>
             <CardHeader>
@@ -399,7 +561,7 @@ export const PassportPage: React.FC = () => {
         ) : (
           <Card>
             <CardContent className="py-12 text-center text-sm text-[#6E6E73]">
-              No authorised player passports yet. Ask a bowler to share their Passport QR code.
+              No authorised player passports yet.
             </CardContent>
           </Card>
         )
@@ -477,7 +639,6 @@ export const PassportPage: React.FC = () => {
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-5 animate-ios-in">
-              {/* 4 Clean KPI Tiles */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <Card>
                   <CardContent className="p-4">
@@ -489,6 +650,9 @@ export const PassportPage: React.FC = () => {
                     </div>
                     <div className="text-xs text-[#6E6E73]">
                       {ballsToOversDisplay(workload.dailyBalls)}
+                      {workload.pendingDailyBalls > 0
+                        ? ` (${workload.pendingDailyBalls}b pending)`
+                        : ''}
                     </div>
                   </CardContent>
                 </Card>
@@ -500,6 +664,9 @@ export const PassportPage: React.FC = () => {
                     </div>
                     <div className="text-xs text-[#6E6E73]">
                       {ballsToOversDisplay(workload.rolling7DayBalls)}
+                      {workload.pendingRolling7DayBalls > 0
+                        ? ` (${workload.pendingRolling7DayBalls}b pending)`
+                        : ''}
                     </div>
                   </CardContent>
                 </Card>
@@ -533,9 +700,8 @@ export const PassportPage: React.FC = () => {
                 </Card>
               </div>
 
-              {/* Concise Readiness Guidance */}
               <Card>
-                <CardContent className="space-y-2.5">
+                <CardContent className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-semibold text-[#1D1D1F]">Readiness Guidance</span>
                     <span className="text-xs text-[#6E6E73]">
@@ -546,10 +712,12 @@ export const PassportPage: React.FC = () => {
                   </div>
                   <p className="text-sm text-[#1D1D1F]">{workload.suggestedNextAction}</p>
                   <p className="text-xs text-[#6E6E73]">{workload.readinessReasons[0]}</p>
+                  <p className="text-[11px] font-medium text-[#6E6E73] pt-1 border-t border-black/[0.06]">
+                    {workload.workloadPolicyNote}
+                  </p>
                 </CardContent>
               </Card>
 
-              {/* 4-Week Workload Chart */}
               <Card>
                 <CardHeader>
                   <CardTitle>4-Week Bowling Trend</CardTitle>
@@ -572,14 +740,13 @@ export const PassportPage: React.FC = () => {
                 </CardContent>
               </Card>
 
-              {/* Active Alerts (if any) */}
               {playerAlerts.length > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle>Active Alerts</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2.5">
-                    {playerAlerts.slice(0, 3).map((al) => (
+                    {playerAlerts.slice(0, 4).map((al) => (
                       <div
                         key={al.id}
                         className={`rounded-xl border p-3.5 text-sm ${
@@ -625,39 +792,89 @@ export const PassportPage: React.FC = () => {
                     No sessions logged yet.
                   </p>
                 ) : (
-                  playerSessions.slice(0, 15).map((s) => (
+                  playerSessions.slice(0, 20).map((s) => (
                     <div
                       key={s.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-black/[0.06] bg-[#F5F5F7]/60 p-3.5"
+                      className="rounded-xl border border-black/[0.06] bg-[#F5F5F7]/60 p-3.5 space-y-2"
                     >
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[#1D1D1F] truncate">
-                          {s.organisationName ?? 'Self-logged'} •{' '}
-                          <span className="capitalize">{s.sessionType.replace('_', ' ')}</span>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-[#1D1D1F] truncate">
+                            {s.organisationName ?? 'Self-logged'} •{' '}
+                            <span className="capitalize">{s.sessionType.replace('_', ' ')}</span>
+                          </div>
+                          <div className="text-xs text-[#6E6E73] mt-0.5">
+                            {formatDisplayDate(s.sessionDate)} • RPE {s.effortRating}/10 •{' '}
+                            <span className="capitalize font-medium">
+                              {s.status.replace(/_/g, ' ')}
+                            </span>
+                          </div>
                         </div>
-                        <div className="text-xs text-[#6E6E73] mt-0.5">
-                          {formatDisplayDate(s.sessionDate)} • RPE {s.effortRating}/10
+                        <div className="text-right shrink-0 space-y-1">
+                          <div
+                            className={`text-sm font-bold tabular-nums ${
+                              s.status === 'rejected'
+                                ? 'line-through text-[#6E6E73]'
+                                : 'text-[#1D1D1F]'
+                            }`}
+                          >
+                            {s.deliveries}b ({ballsToOversDisplay(s.deliveries)})
+                          </div>
+                          <SyncStatusBadge status={s.syncStatus} />
                         </div>
                       </div>
-                      <div className="text-right shrink-0 space-y-1">
-                        <div className="text-sm font-bold tabular-nums text-[#1D1D1F]">
-                          {s.deliveries}b ({ballsToOversDisplay(s.deliveries)})
-                        </div>
-                        <div className="flex items-center justify-end gap-1.5">
-                          {s.status === 'awaiting_coach_confirmation' &&
-                          currentUser?.role === 'coach' ? (
+
+                      {currentUser?.role === 'coach' &&
+                        s.status === 'awaiting_coach_confirmation' && (
+                          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-black/[0.06]">
                             <Button
                               size="sm"
-                              variant="outline"
                               onClick={() => void confirmSession(s.id)}
                             >
                               Confirm
                             </Button>
-                          ) : (
-                            <SyncStatusBadge status={s.syncStatus} />
-                          )}
-                        </div>
-                      </div>
+                            {editingSessionId === s.id ? (
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={300}
+                                  value={editDeliveries}
+                                  onChange={(e) => setEditDeliveries(Number(e.target.value))}
+                                  className="w-20 rounded-lg border border-black/15 bg-white px-2 py-1 text-xs"
+                                />
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => {
+                                    void correctSession(s.id, editDeliveries);
+                                    setEditingSessionId(null);
+                                  }}
+                                >
+                                  Save
+                                </Button>
+                              </div>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setEditingSessionId(s.id);
+                                  setEditDeliveries(s.deliveries);
+                                }}
+                              >
+                                Correct
+                              </Button>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              onClick={() => void rejectSession(s.id, 'Rejected by coach')}
+                            >
+                              Reject
+                            </Button>
+                          </div>
+                        )}
                     </div>
                   ))
                 )}
@@ -665,30 +882,38 @@ export const PassportPage: React.FC = () => {
             </Card>
           )}
 
-          {/* TAB 3: COACHES & QR */}
+          {/* TAB 3: COACHES, GUARDIANS & QR */}
           {activeTab === 'access' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 animate-ios-in">
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <QrCode className="h-4 w-4 text-[#16A34A]" />
-                    Coach Sharing QR
+                    Passport &amp; Coach Sharing QR
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="flex items-center gap-4">
-                  <div className="rounded-2xl border border-black/[0.06] bg-white p-2.5 shadow-xs">
-                    <QRCodeSVG value={activePassport.qrToken} size={96} />
+                <CardContent className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <div className="rounded-2xl border border-black/[0.06] bg-white p-2.5 shadow-xs">
+                      <QRCodeSVG value={activePassport.qrToken} size={96} />
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-sm font-semibold text-[#1D1D1F]">
+                        Share with a Coach
+                      </div>
+                      <p className="text-xs text-[#6E6E73]">
+                        Coaches scan or enter this token to request access.
+                      </p>
+                      <div className="truncate font-mono text-xs font-semibold text-[#16A34A]">
+                        {activePassport.qrToken}
+                      </div>
+                    </div>
                   </div>
-                  <div className="min-w-0 space-y-1">
-                    <div className="text-sm font-semibold text-[#1D1D1F]">
-                      Share with a Coach
-                    </div>
-                    <p className="text-xs text-[#6E6E73]">
-                      Coaches scan this code to request access. You approve every request.
-                    </p>
-                    <div className="truncate font-mono text-xs font-semibold text-[#16A34A]">
-                      {activePassport.qrToken}
-                    </div>
+                  <div className="rounded-xl bg-[#F5F5F7] p-3 text-xs flex items-center justify-between">
+                    <span className="text-[#6E6E73]">Parent Linking Code:</span>
+                    <span className="font-mono font-semibold text-[#1D1D1F]">
+                      {activePassport.passportCode}
+                    </span>
                   </div>
                 </CardContent>
               </Card>
@@ -697,7 +922,7 @@ export const PassportPage: React.FC = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Building2 className="h-4 w-4 text-[#16A34A]" />
-                    Approved Coaches &amp; Teams
+                    Approved Coaches &amp; Guardians
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -714,6 +939,33 @@ export const PassportPage: React.FC = () => {
                     </div>
                   )}
 
+                  {/* Linked Guardians */}
+                  {playerGuardians.map((g) => (
+                    <div
+                      key={g.id}
+                      className="flex items-center justify-between rounded-xl border border-[#16A34A]/20 bg-[#16A34A]/[0.04] p-3"
+                    >
+                      <div>
+                        <div className="text-sm font-semibold text-[#1D1D1F]">
+                          {g.guardianName} ({g.relationship})
+                        </div>
+                        <div className="text-xs text-[#6E6E73]">Linked Guardian</div>
+                      </div>
+                      {(currentUser?.role === 'bowler' || currentUser?.role === 'parent') && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            void revokeGuardianLink(g.id).then((r) => setActionMsg(r.message))
+                          }
+                        >
+                          Unlink
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Approved Coaches */}
                   {playerConsents.length === 0 ? (
                     <p className="text-xs text-[#6E6E73]">No approved coaches yet.</p>
                   ) : (

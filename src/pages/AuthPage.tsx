@@ -102,8 +102,11 @@ export const AuthPage: React.FC = () => {
                       <option value="bowler">Bowler</option>
                       <option value="parent">Parent / Guardian</option>
                       <option value="coach">Coach</option>
-                      <option value="org_admin">Organisation Administrator</option>
                     </select>
+                    <p className="mt-1 text-[11px] text-[#6E6E73]">
+                      Coaches require player/parent QR approval or organisation invitation to view
+                      records.
+                    </p>
                   </div>
                 </>
               )}

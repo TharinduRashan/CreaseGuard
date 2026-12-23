@@ -1,6 +1,6 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Shield } from 'lucide-react';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Shield, ShieldAlert } from 'lucide-react';
 import { AppDataProvider, useAppData } from '@/context/AppDataContext';
 import { AppShell } from '@/components/layout/AppShell';
 import { AuthPage } from '@/pages/AuthPage';
@@ -11,6 +11,35 @@ import { SquadDashboardPage } from '@/pages/SquadDashboardPage';
 import { ActionCheckPage } from '@/pages/ActionCheckPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { OrgAdminPage, PlatformAdminPage } from '@/pages/AdminPages';
+import type { UserRole } from '@/types/domain';
+
+export const RoleGuard: React.FC<{
+  allowedRoles: UserRole[];
+  children: React.ReactNode;
+}> = ({ allowedRoles, children }) => {
+  const { currentUser } = useAppData();
+  if (!currentUser || !allowedRoles.includes(currentUser.role)) {
+    return (
+      <div className="mx-auto max-w-md py-12 text-center space-y-3">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF3B30]/10 text-[#FF3B30]">
+          <ShieldAlert className="h-6 w-6" />
+        </div>
+        <h2 className="text-lg font-bold text-[#1D1D1F]">Access Restricted</h2>
+        <p className="text-sm text-[#6E6E73]">
+          Your role ({currentUser?.role.replace('_', ' ') ?? 'guest'}) does not have permission to
+          view this section.
+        </p>
+        <Link
+          to="/"
+          className="inline-block rounded-xl bg-[#16A34A] px-4 py-2 text-sm font-semibold text-white"
+        >
+          Return to Passport
+        </Link>
+      </div>
+    );
+  }
+  return <>{children}</>;
+};
 
 const ProtectedRoutes: React.FC = () => {
   const { currentUser, isLoadingWorkspace } = useAppData();
@@ -39,13 +68,56 @@ const ProtectedRoutes: React.FC = () => {
     <AppShell>
       <Routes>
         <Route path="/" element={<PassportPage />} />
-        <Route path="/check-in" element={<CheckInPage />} />
-        <Route path="/log-session" element={<LogSessionPage />} />
-        <Route path="/squad" element={<SquadDashboardPage />} />
-        <Route path="/action-check" element={<ActionCheckPage />} />
+        <Route path="/passport/:playerId" element={<PassportPage />} />
+        <Route
+          path="/check-in"
+          element={
+            <RoleGuard allowedRoles={['bowler', 'parent', 'coach']}>
+              <CheckInPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="/log-session"
+          element={
+            <RoleGuard allowedRoles={['bowler', 'coach']}>
+              <LogSessionPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="/squad"
+          element={
+            <RoleGuard allowedRoles={['coach', 'org_admin', 'platform_admin']}>
+              <SquadDashboardPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="/action-check"
+          element={
+            <RoleGuard allowedRoles={['bowler', 'coach']}>
+              <ActionCheckPage />
+            </RoleGuard>
+          }
+        />
         <Route path="/reports" element={<ReportsPage />} />
-        <Route path="/org-admin" element={<OrgAdminPage />} />
-        <Route path="/platform-admin" element={<PlatformAdminPage />} />
+        <Route
+          path="/org-admin"
+          element={
+            <RoleGuard allowedRoles={['org_admin', 'platform_admin']}>
+              <OrgAdminPage />
+            </RoleGuard>
+          }
+        />
+        <Route
+          path="/platform-admin"
+          element={
+            <RoleGuard allowedRoles={['platform_admin']}>
+              <PlatformAdminPage />
+            </RoleGuard>
+          }
+        />
         <Route path="/auth" element={<Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

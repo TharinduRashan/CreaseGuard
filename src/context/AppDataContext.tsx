@@ -2,17 +2,22 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { DEFAULT_GUIDELINE_PACKS } from '@/lib/guidelines';
 import {
   cacheCheckInsLocally,
+  cachePassportsLocally,
   cacheSessionsLocally,
   enqueueOfflineMutation,
+  getCachedCheckIns,
+  getCachedPassports,
+  getCachedSessions,
   getOfflineQueue,
   updateOfflineQueueItem,
 } from '@/lib/offline-db';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { fetchSupabaseWorkspace } from '@/lib/supabase-repo';
-import { generateUuid, isUnder18, toIsoDate } from '@/lib/utils';
+import { deriveAgeGroup, generateUuid, isUnder18, toIsoDate } from '@/lib/utils';
 import { calculateWorkloadAndReadiness } from '@/lib/workload-engine';
 import type {
   ActionAnalysis,
+  AgeGroup,
   AppNotification,
   AuditLogEntry,
   BowlingArm,
@@ -21,6 +26,7 @@ import type {
   CoachAccessRequest,
   GuidelinePack,
   GuardianLink,
+  GuardianLinkRequest,
   LanguageCode,
   OfflineQueueItem,
   Organisation,
@@ -50,6 +56,7 @@ interface AppDataContextValue {
   passports: PlayerPassport[];
   authorizedPassports: PlayerPassport[];
   guardians: GuardianLink[];
+  guardianRequests: GuardianLinkRequest[];
   accessRequests: CoachAccessRequest[];
   consents: PlayerConsent[];
   sessions: BowlingSession[];
@@ -105,6 +112,18 @@ interface AppDataContextValue {
   ) => Promise<{ ok: boolean; message: string }>;
   revokeConsent: (consentId: string) => Promise<void>;
 
+  // Guardian linking
+  requestGuardianLinkByPassportCode: (params: {
+    passportCode: string;
+    relationship: string;
+    verificationNote?: string;
+  }) => Promise<{ ok: boolean; message: string }>;
+  respondToGuardianRequest: (
+    requestId: string,
+    approve: boolean
+  ) => Promise<{ ok: boolean; message: string }>;
+  revokeGuardianLink: (guardianId: string) => Promise<{ ok: boolean; message: string }>;
+
   // Session & Check-in (offline-first)
   logSession: (params: {
     playerId: string;
@@ -118,6 +137,7 @@ interface AppDataContextValue {
   }) => Promise<{ ok: boolean; message: string }>;
   confirmSession: (sessionId: string) => Promise<void>;
   correctSession: (sessionId: string, newDeliveries: number, notes?: string) => Promise<void>;
+  rejectSession: (sessionId: string, reason?: string) => Promise<void>;
   recordCheckIn: (params: {
     playerId: string;
     lowerBackPain: PainLevel;
@@ -144,6 +164,27 @@ interface AppDataContextValue {
     patch: { maxOversPerSpell?: number; maxOversPerDay?: number; maxBowlingDaysPerWeek?: number }
   ) => void;
   createOrganisation: (name: string, type: Organisation['type'], district: string) => Promise<void>;
+  createSquad: (params: {
+    organisationId: string;
+    name: string;
+    ageGroup: AgeGroup;
+    season: string;
+  }) => Promise<{ ok: boolean; message: string }>;
+  updateSquad: (params: {
+    squadId: string;
+    name: string;
+    ageGroup: AgeGroup;
+  }) => Promise<{ ok: boolean; message: string }>;
+  assignPlayerToSquad: (
+    squadId: string,
+    playerId: string
+  ) => Promise<{ ok: boolean; message: string }>;
+  removePlayerFromSquad: (squadId: string, playerId: string) => Promise<void>;
+  inviteOrgMember: (params: {
+    organisationId: string;
+    email: string;
+    memberRole: 'admin' | 'coach' | 'staff';
+  }) => Promise<{ ok: boolean; message: string }>;
 }
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
@@ -163,6 +204,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [orgMembers, setOrgMembers] = useState<OrganisationMember[]>([]);
   const [passports, setPassports] = useState<PlayerPassport[]>([]);
   const [guardians, setGuardians] = useState<GuardianLink[]>([]);
+  const [guardianRequests, setGuardianRequests] = useState<GuardianLinkRequest[]>([]);
   const [accessRequests, setAccessRequests] = useState<CoachAccessRequest[]>([]);
   const [consents, setConsents] = useState<PlayerConsent[]>([]);
   const [sessions, setSessions] = useState<BowlingSession[]>([]);
@@ -185,7 +227,10 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!supabase) return;
     setIsLoadingWorkspace(true);
     try {
-      const data = await fetchSupabaseWorkspace(supabase, userId);
+      const [data, queue] = await Promise.all([
+        fetchSupabaseWorkspace(supabase, userId),
+        getOfflineQueue(),
+      ]);
       setMode('supabase');
       const resolvedProfile: Profile = data.profile ?? {
         id: userId,
@@ -202,10 +247,40 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setOrgMembers(data.orgMembers);
       setPassports(data.passports);
       setGuardians(data.guardians);
+      setGuardianRequests(data.guardianRequests);
       setAccessRequests(data.accessRequests);
       setConsents(data.consents);
-      setSessions(data.sessions);
-      setCheckIns(data.checkIns);
+
+      // Merge pending offline mutations on top of server rows (never overwrite newer local data)
+      const pendingItems = queue.filter((q) => q.status !== 'synchronized');
+      const pendingSessions = pendingItems
+        .filter((q) => q.kind === 'session')
+        .map((q) => ({ ...(q.payload as BowlingSession), syncStatus: q.status }));
+      const pendingCheckIns = pendingItems
+        .filter((q) => q.kind === 'check_in')
+        .map((q) => ({ ...(q.payload as CheckIn), syncStatus: q.status }));
+
+      const sessionMap = new Map<string, BowlingSession>();
+      for (const s of data.sessions) sessionMap.set(s.clientMutationId, s);
+      for (const ps of pendingSessions) sessionMap.set(ps.clientMutationId, ps);
+      const mergedSessions = Array.from(sessionMap.values()).sort((a, b) =>
+        b.sessionDate.localeCompare(a.sessionDate)
+      );
+
+      const checkInMap = new Map<string, CheckIn>();
+      for (const c of data.checkIns) checkInMap.set(c.clientMutationId, c);
+      for (const pc of pendingCheckIns) checkInMap.set(pc.clientMutationId, pc);
+      const mergedCheckIns = Array.from(checkInMap.values()).sort((a, b) =>
+        b.recordedAt.localeCompare(a.recordedAt)
+      );
+
+      setSessions(mergedSessions);
+      setCheckIns(mergedCheckIns);
+      setOfflineQueue(queue);
+      void cachePassportsLocally(data.passports);
+      void cacheSessionsLocally(mergedSessions);
+      void cacheCheckInsLocally(mergedCheckIns);
+
       setAlerts(data.alerts);
       setSquads(data.squads);
       setGuidelinePacks(
@@ -219,20 +294,56 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
-  // Restore active Supabase session if present
+  // Restore active Supabase session + IndexedDB offline cache on cold start
   useEffect(() => {
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      setIsLoadingWorkspace(false);
-      return;
-    }
-    void supabase.auth.getSession().then(({ data }) => {
+    let active = true;
+    async function bootstrap() {
+      const [cachedPassports, cachedSessions, cachedCheckIns, queue] = await Promise.all([
+        getCachedPassports(),
+        getCachedSessions(),
+        getCachedCheckIns(),
+        getOfflineQueue(),
+      ]);
+      if (!active) return;
+
+      if (cachedPassports.length > 0) setPassports(cachedPassports);
+      if (cachedSessions.length > 0) setSessions(cachedSessions);
+      if (cachedCheckIns.length > 0) setCheckIns(cachedCheckIns);
+      if (queue.length > 0) setOfflineQueue(queue);
+
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        setIsLoadingWorkspace(false);
+        return;
+      }
+
+      const { data } = await supabase.auth.getSession();
+      if (!active) return;
+
       if (data.session?.user) {
-        void hydrateFromSupabase(data.session.user.id, data.session.user.email);
+        if (navigator.onLine) {
+          await hydrateFromSupabase(data.session.user.id, data.session.user.email);
+        } else {
+          // Offline cold-start: restore user from persisted local session + IndexedDB cache
+          const u = data.session.user;
+          setCurrentUser({
+            id: u.id,
+            email: u.email ?? '',
+            fullName: (u.user_metadata?.full_name as string) ?? u.email ?? 'Bowler',
+            role: (u.user_metadata?.role as Profile['role']) ?? 'bowler',
+            preferredLanguage: 'en',
+            createdAt: u.created_at,
+          });
+          setIsLoadingWorkspace(false);
+        }
       } else {
         setIsLoadingWorkspace(false);
       }
-    });
+    }
+    void bootstrap();
+    return () => {
+      active = false;
+    };
   }, [hydrateFromSupabase]);
 
   const syncOfflineQueue = useCallback(async () => {
@@ -904,6 +1015,10 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
       }
 
+      if (!offline && mode === 'supabase' && supabase && !syncFailedOnline) {
+        await hydrateFromSupabase(currentUser.id, currentUser.email);
+      }
+
       return {
         ok: true,
         message: offline
@@ -911,7 +1026,17 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           : 'Session logged and workload recalculated.',
       };
     },
-    [currentUser, mode, organisations, passports, sessions, checkIns, alerts, guidelinePacks]
+    [
+      currentUser,
+      mode,
+      organisations,
+      passports,
+      sessions,
+      checkIns,
+      alerts,
+      guidelinePacks,
+      hydrateFromSupabase,
+    ]
   );
 
   const confirmSession = useCallback(
@@ -1108,9 +1233,13 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ]);
       }
 
+      if (!offline && mode === 'supabase' && supabase && currentUser && newCheckIn.syncStatus === 'synchronized') {
+        await hydrateFromSupabase(currentUser.id, currentUser.email);
+      }
+
       return { ok: true, criticalStop };
     },
-    [passports, guardians, consents, mode]
+    [passports, guardians, consents, mode, currentUser, hydrateFromSupabase]
   );
 
   const acknowledgeAlert = useCallback(
@@ -1244,8 +1373,245 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           subscriptionTier: 'community',
         },
       ]);
+      if (mode === 'supabase' && currentUser) {
+        await hydrateFromSupabase(currentUser.id, currentUser.email);
+      }
     },
-    [mode, currentUser]
+    [mode, currentUser, hydrateFromSupabase]
+  );
+
+  const requestGuardianLinkByPassportCode = useCallback(
+    async (params: {
+      passportCode: string;
+      relationship: string;
+      verificationNote?: string;
+    }) => {
+      if (!currentUser || currentUser.role !== 'parent') {
+        return { ok: false, message: 'Only parent/guardian accounts can request a link.' };
+      }
+      const supabase = getSupabaseClient();
+      if (mode === 'supabase' && supabase) {
+        const { error } = await supabase.rpc('request_guardian_link_by_passport_code', {
+          p_passport_code: params.passportCode.trim(),
+          p_relationship: params.relationship.trim() || 'Parent',
+          p_verification_note: params.verificationNote?.trim() || null,
+        });
+        if (error) return { ok: false, message: error.message };
+        await hydrateFromSupabase(currentUser.id, currentUser.email);
+        return {
+          ok: true,
+          message: 'Guardian link request sent. Waiting for bowler approval.',
+        };
+      }
+      return { ok: false, message: 'Supabase is not configured.' };
+    },
+    [currentUser, mode, hydrateFromSupabase]
+  );
+
+  const respondToGuardianRequest = useCallback(
+    async (requestId: string, approve: boolean) => {
+      if (!currentUser) return { ok: false, message: 'Not signed in.' };
+      const supabase = getSupabaseClient();
+      if (mode === 'supabase' && supabase) {
+        const { error } = await supabase.rpc('respond_to_guardian_link_request', {
+          p_request_id: requestId,
+          p_approve: approve,
+        });
+        if (error) return { ok: false, message: error.message };
+        await hydrateFromSupabase(currentUser.id, currentUser.email);
+        return {
+          ok: true,
+          message: approve ? 'Parent/guardian linked.' : 'Guardian request declined.',
+        };
+      }
+      return { ok: false, message: 'Supabase is not configured.' };
+    },
+    [currentUser, mode, hydrateFromSupabase]
+  );
+
+  const revokeGuardianLink = useCallback(
+    async (guardianId: string) => {
+      const supabase = getSupabaseClient();
+      if (mode === 'supabase' && supabase) {
+        const { error } = await supabase.from('guardians').delete().eq('id', guardianId);
+        if (error) return { ok: false, message: error.message };
+      }
+      setGuardians((prev) => prev.filter((g) => g.id !== guardianId));
+      return { ok: true, message: 'Guardian link removed.' };
+    },
+    [mode]
+  );
+
+  const rejectSession = useCallback(
+    async (sessionId: string, reason?: string) => {
+      if (!currentUser) return;
+      const now = new Date().toISOString();
+      const target = sessions.find((s) => s.id === sessionId);
+      const supabase = getSupabaseClient();
+      if (mode === 'supabase' && supabase) {
+        await supabase
+          .from('sessions')
+          .update({
+            status: 'rejected',
+            notes: reason ? `[Rejected] ${reason}` : target?.notes ?? null,
+            confirmed_by_profile_id: currentUser.id,
+            confirmed_at: now,
+          })
+          .eq('id', sessionId);
+      }
+      setSessions((prev) =>
+        prev.map((s) =>
+          s.id === sessionId
+            ? {
+                ...s,
+                status: 'rejected',
+                notes: reason ? `[Rejected] ${reason}` : s.notes,
+                confirmedByProfileId: currentUser.id,
+                confirmedAt: now,
+              }
+            : s
+        )
+      );
+    },
+    [currentUser, sessions, mode]
+  );
+
+  const createSquad = useCallback(
+    async (params: {
+      organisationId: string;
+      name: string;
+      ageGroup: AgeGroup;
+      season: string;
+    }) => {
+      if (!currentUser) return { ok: false, message: 'Not signed in.' };
+      const id = generateUuid();
+      const supabase = getSupabaseClient();
+      if (mode === 'supabase' && supabase) {
+        const { error } = await supabase.from('squads').insert({
+          id,
+          organisation_id: params.organisationId,
+          name: params.name.trim(),
+          age_group: params.ageGroup,
+          season: params.season.trim() || '2026',
+          coach_profile_id: currentUser.id,
+        });
+        if (error) return { ok: false, message: error.message };
+      }
+      setSquads((prev) => [
+        ...prev,
+        {
+          id,
+          organisationId: params.organisationId,
+          name: params.name.trim(),
+          ageGroup: params.ageGroup,
+          season: params.season.trim() || '2026',
+          coachProfileId: currentUser.id,
+          playerIds: [],
+        },
+      ]);
+      return { ok: true, message: `Squad "${params.name}" created.` };
+    },
+    [currentUser, mode]
+  );
+
+  const updateSquad = useCallback(
+    async (params: { squadId: string; name: string; ageGroup: AgeGroup }) => {
+      const supabase = getSupabaseClient();
+      if (mode === 'supabase' && supabase) {
+        const { error } = await supabase
+          .from('squads')
+          .update({ name: params.name.trim(), age_group: params.ageGroup })
+          .eq('id', params.squadId);
+        if (error) return { ok: false, message: error.message };
+      }
+      setSquads((prev) =>
+        prev.map((s) =>
+          s.id === params.squadId ? { ...s, name: params.name.trim(), ageGroup: params.ageGroup } : s
+        )
+      );
+      return { ok: true, message: 'Squad updated.' };
+    },
+    [mode]
+  );
+
+  const assignPlayerToSquad = useCallback(
+    async (squadId: string, playerId: string) => {
+      const squad = squads.find((s) => s.id === squadId);
+      const passport = passports.find((p) => p.id === playerId);
+      if (!squad || !passport) return { ok: false, message: 'Squad or player not found.' };
+
+      const playerGroup = deriveAgeGroup(passport.dateOfBirth);
+      const order: AgeGroup[] = ['U13', 'U15', 'U17', 'U19', 'Senior'];
+      if (order.indexOf(playerGroup) > order.indexOf(squad.ageGroup)) {
+        return {
+          ok: false,
+          message: `Age-group mismatch: ${passport.fullName} (${playerGroup}) is over-age for ${squad.ageGroup} squad.`,
+        };
+      }
+      if (squad.playerIds.includes(playerId)) {
+        return { ok: false, message: `${passport.fullName} is already in this squad.` };
+      }
+
+      const supabase = getSupabaseClient();
+      if (mode === 'supabase' && supabase && currentUser) {
+        const { error } = await supabase.from('squad_players').insert({
+          squad_id: squadId,
+          player_id: playerId,
+          added_by: currentUser.id,
+        });
+        if (error) return { ok: false, message: error.message };
+      }
+      setSquads((prev) =>
+        prev.map((s) =>
+          s.id === squadId ? { ...s, playerIds: [...s.playerIds, playerId] } : s
+        )
+      );
+      return { ok: true, message: `Added ${passport.fullName} to ${squad.name}.` };
+    },
+    [squads, passports, mode, currentUser]
+  );
+
+  const removePlayerFromSquad = useCallback(
+    async (squadId: string, playerId: string) => {
+      const supabase = getSupabaseClient();
+      if (mode === 'supabase' && supabase) {
+        await supabase
+          .from('squad_players')
+          .delete()
+          .eq('squad_id', squadId)
+          .eq('player_id', playerId);
+      }
+      setSquads((prev) =>
+        prev.map((s) =>
+          s.id === squadId
+            ? { ...s, playerIds: s.playerIds.filter((pid) => pid !== playerId) }
+            : s
+        )
+      );
+    },
+    [mode]
+  );
+
+  const inviteOrgMember = useCallback(
+    async (params: {
+      organisationId: string;
+      email: string;
+      memberRole: 'admin' | 'coach' | 'staff';
+    }) => {
+      const supabase = getSupabaseClient();
+      if (mode === 'supabase' && supabase && currentUser) {
+        const { error } = await supabase.rpc('invite_org_member_by_email', {
+          p_organisation_id: params.organisationId,
+          p_email: params.email.trim(),
+          p_member_role: params.memberRole,
+        });
+        if (error) return { ok: false, message: error.message };
+        await hydrateFromSupabase(currentUser.id, currentUser.email);
+        return { ok: true, message: `Invited ${params.email} as ${params.memberRole}.` };
+      }
+      return { ok: false, message: 'Supabase is not configured.' };
+    },
+    [mode, currentUser, hydrateFromSupabase]
   );
 
   const value: AppDataContextValue = {
@@ -1262,6 +1628,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     passports,
     authorizedPassports,
     guardians,
+    guardianRequests,
     accessRequests,
     consents,
     sessions,
@@ -1284,9 +1651,13 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     requestCoachAccessByQr,
     respondToAccessRequest,
     revokeConsent,
+    requestGuardianLinkByPassportCode,
+    respondToGuardianRequest,
+    revokeGuardianLink,
     logSession,
     confirmSession,
     correctSession,
+    rejectSession,
     recordCheckIn,
     acknowledgeAlert,
     markNotificationRead,
@@ -1294,6 +1665,11 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     syncOfflineQueue,
     updateGuidelinePackRule,
     createOrganisation,
+    createSquad,
+    updateSquad,
+    assignPlayerToSquad,
+    removePlayerFromSquad,
+    inviteOrgMember,
   };
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;

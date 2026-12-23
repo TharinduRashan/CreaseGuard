@@ -264,7 +264,7 @@ export const SquadDashboardPage: React.FC = () => {
               {filtered.map((r) => (
                 <tr
                   key={r.passport.id}
-                  onClick={() => navigate('/')}
+                  onClick={() => navigate(`/passport/${r.passport.id}`)}
                   className="cursor-pointer hover:bg-slate-50"
                 >
                   <td className="py-3 pr-4 font-semibold text-slate-900">
