@@ -4,10 +4,10 @@ import {
   AlertTriangle,
   Building2,
   Check,
+  ChevronRight,
   QrCode,
   ShieldCheck,
   ShieldOff,
-  UserCheck,
   X,
 } from 'lucide-react';
 import {
@@ -32,6 +32,8 @@ import {
   SyncStatusBadge,
 } from '@/components/ui/Primitives';
 
+type PassportTab = 'overview' | 'sessions' | 'access';
+
 export const PassportPage: React.FC = () => {
   const {
     mode,
@@ -54,9 +56,10 @@ export const PassportPage: React.FC = () => {
     acknowledgeAlert,
   } = useAppData();
 
+  const [activeTab, setActiveTab] = useState<PassportTab>('overview');
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>('');
   const [qrInput, setQrInput] = useState('');
-  const [qrOrgId, setQrOrgId] = useState(organisations[2]?.id ?? organisations[0]?.id ?? '');
+  const [qrOrgId, setQrOrgId] = useState(organisations[0]?.id ?? '');
   const [qrNotes, setQrNotes] = useState('');
   const [qrMessage, setQrMessage] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
@@ -72,9 +75,7 @@ export const PassportPage: React.FC = () => {
 
   const activePassport = useMemo(() => {
     if (authorizedPassports.length === 0) return null;
-    return (
-      authorizedPassports.find((p) => p.id === selectedPlayerId) ?? authorizedPassports[0]
-    );
+    return authorizedPassports.find((p) => p.id === selectedPlayerId) ?? authorizedPassports[0];
   }, [authorizedPassports, selectedPlayerId]);
 
   const workload = useMemo(
@@ -99,9 +100,7 @@ export const PassportPage: React.FC = () => {
     }
     if (currentUser.role === 'parent') {
       const childIds = new Set(authorizedPassports.map((p) => p.id));
-      return accessRequests.filter(
-        (r) => childIds.has(r.playerId) && r.status === 'pending_parent'
-      );
+      return accessRequests.filter((r) => childIds.has(r.playerId) && r.status === 'pending_parent');
     }
     return [];
   }, [currentUser, activePassport, accessRequests, authorizedPassports]);
@@ -117,10 +116,7 @@ export const PassportPage: React.FC = () => {
   );
 
   const playerAlerts = useMemo(
-    () =>
-      activePassport
-        ? alerts.filter((a) => a.playerId === activePassport.id)
-        : [],
+    () => (activePassport ? alerts.filter((a) => a.playerId === activePassport.id) : []),
     [activePassport, alerts]
   );
 
@@ -164,11 +160,16 @@ export const PassportPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-5">
+      {/* Clean Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{t(language, 'navPassport')}</h1>
-          <p className="text-sm text-slate-600">{t(language, 'appTagline')}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D1D1F]">
+            {t(language, 'navPassport')}
+          </h1>
+          <p className="text-sm text-[#6E6E73]">
+            Player-owned workload &amp; readiness summary
+          </p>
         </div>
 
         {authorizedPassports.length > 1 && (
@@ -176,11 +177,11 @@ export const PassportPage: React.FC = () => {
             aria-label="Select Authorised Bowler"
             value={activePassport?.id ?? ''}
             onChange={(e) => setSelectedPlayerId(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800"
+            className="rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#1D1D1F] shadow-2xs"
           >
             {authorizedPassports.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.fullName} ({p.passportCode})
+                {p.fullName}
               </option>
             ))}
           </select>
@@ -188,42 +189,35 @@ export const PassportPage: React.FC = () => {
       </div>
 
       {actionMsg && (
-        <div className="rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-900">
+        <div className="rounded-2xl border border-[#16A34A]/25 bg-[#16A34A]/10 px-4 py-3 text-sm font-medium text-[#15803D]">
           {actionMsg}
         </div>
       )}
 
-      {/* Pending Access Requests (Player Approval or Parent Co-Approval) */}
+      {/* Pending Access Requests (Always surfaced cleanly when action needed) */}
       {playerRequests.length > 0 && (
-        <Card className="border-amber-300 bg-amber-50/40">
+        <Card className="border-[#FF9500]/40 bg-[#FF9500]/[0.06]">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-amber-900">
-              <ShieldCheck className="h-5 w-5 text-amber-600" />
+            <CardTitle className="flex items-center gap-2 text-[#B25E00]">
+              <ShieldCheck className="h-5 w-5 text-[#FF9500]" />
               {currentUser?.role === 'parent'
-                ? 'Under-18 Parent Co-Approval Required'
-                : 'Pending Coach Access Requests'}
+                ? 'Parent Co-Approval Required'
+                : 'Coach Access Request'}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {playerRequests.map((req) => (
               <div
                 key={req.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white p-3"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-white p-3.5 border border-black/[0.06]"
               >
                 <div>
-                  <div className="text-sm font-semibold text-slate-900">
-                    {req.coachName} — {req.organisationName}
-                  </div>
-                  <div className="text-xs text-slate-600">
-                    Requested: {req.requestedView ? 'View Workload' : ''}{' '}
-                    {req.requestedLog ? '• Log Sessions' : ''}
-                    {req.notes ? ` • "${req.notes}"` : ''}
-                  </div>
+                  <div className="text-sm font-semibold text-[#1D1D1F]">{req.coachName}</div>
+                  <div className="text-xs text-[#6E6E73]">{req.organisationName}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
                     size="sm"
-                    variant="secondary"
                     onClick={() => {
                       void respondToAccessRequest(
                         req.id,
@@ -232,8 +226,8 @@ export const PassportPage: React.FC = () => {
                       ).then((res) => setActionMsg(res.message));
                     }}
                   >
-                    <Check className="h-3.5 w-3.5" />
-                    {currentUser?.role === 'parent' ? 'Co-Approve Access' : 'Approve'}
+                    <Check className="h-4 w-4" />
+                    {currentUser?.role === 'parent' ? 'Co-Approve' : 'Approve'}
                   </Button>
                   <Button
                     size="sm"
@@ -246,7 +240,7 @@ export const PassportPage: React.FC = () => {
                       ).then((res) => setActionMsg(res.message));
                     }}
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" />
                     Decline
                   </Button>
                 </div>
@@ -261,24 +255,24 @@ export const PassportPage: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <QrCode className="h-5 w-5 text-cyan-600" />
-              Scan Player QR / Request Passport Access
+              <QrCode className="h-5 w-5 text-[#16A34A]" />
+              Request Bowler Access via QR
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleQrSubmit} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <form onSubmit={handleQrSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
                 type="text"
                 required
-                placeholder="Enter QR Token (e.g. QR-KAVINDU-PERERA-001)"
+                placeholder="Paste Player QR Token"
                 value={qrInput}
                 onChange={(e) => setQrInput(e.target.value)}
-                className="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#16A34A] focus:outline-none"
               />
               <select
                 value={qrOrgId}
                 onChange={(e) => setQrOrgId(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm"
               >
                 {organisations.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -286,12 +280,10 @@ export const PassportPage: React.FC = () => {
                   </option>
                 ))}
               </select>
-              <Button type="submit" variant="secondary">
-                Request Access
-              </Button>
+              <Button type="submit">Request Access</Button>
             </form>
             {qrMessage && (
-              <p className="mt-2 text-xs font-medium text-cyan-800">{qrMessage}</p>
+              <p className="mt-2.5 text-sm font-medium text-[#15803D]">{qrMessage}</p>
             )}
           </CardContent>
         </Card>
@@ -301,26 +293,33 @@ export const PassportPage: React.FC = () => {
         mode === 'supabase' && currentUser?.role === 'bowler' ? (
           <Card>
             <CardHeader>
-              <CardTitle>Create Your Player-Owned Bowling Passport</CardTitle>
+              <CardTitle>Create Your Bowling Passport</CardTitle>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleCreatePassport} className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <form
+                onSubmit={handleCreatePassport}
+                className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm"
+              >
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Date of Birth</label>
+                  <label className="block text-xs font-semibold text-[#6E6E73] mb-1">
+                    Date of Birth
+                  </label>
                   <input
                     type="date"
                     required
                     value={dob}
                     onChange={(e) => setDob(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Guideline Pack</label>
+                  <label className="block text-xs font-semibold text-[#6E6E73] mb-1">
+                    Guideline Pack
+                  </label>
                   <select
                     value={packCode}
                     onChange={(e) => setPackCode(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm"
                   >
                     {guidelinePacks.map((gp) => (
                       <option key={gp.code} value={gp.code}>
@@ -330,64 +329,77 @@ export const PassportPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Bowling Style</label>
+                  <label className="block text-xs font-semibold text-[#6E6E73] mb-1">
+                    Bowling Style
+                  </label>
                   <input
                     type="text"
                     required
                     value={bowlingStyle}
                     onChange={(e) => setBowlingStyle(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Bowling Arm</label>
+                  <label className="block text-xs font-semibold text-[#6E6E73] mb-1">
+                    Bowling Arm
+                  </label>
                   <select
                     value={bowlingArm}
                     onChange={(e) => setBowlingArm(e.target.value as 'right' | 'left')}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm"
                   >
                     <option value="right">Right</option>
                     <option value="left">Left</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Batting Style</label>
+                  <label className="block text-xs font-semibold text-[#6E6E73] mb-1">
+                    Batting Style
+                  </label>
                   <input
                     type="text"
                     value={battingStyle}
                     onChange={(e) => setBattingStyle(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Emergency Contact Name</label>
+                  <label className="block text-xs font-semibold text-[#6E6E73] mb-1">
+                    Emergency Contact Name
+                  </label>
                   <input
                     type="text"
                     value={emergencyName}
                     onChange={(e) => setEmergencyName(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    placeholder="Parent or guardian name"
+                    className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Emergency Contact Phone</label>
+                  <label className="block text-xs font-semibold text-[#6E6E73] mb-1">
+                    Emergency Phone
+                  </label>
                   <input
                     type="text"
                     value={emergencyPhone}
                     onChange={(e) => setEmergencyPhone(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    placeholder="+94 77 ..."
+                    className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm"
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <Button type="submit">Create My Bowling Passport</Button>
+                <div className="sm:col-span-2 pt-1">
+                  <Button type="submit" size="lg" className="w-full sm:w-auto">
+                    Create My Bowling Passport
+                  </Button>
                 </div>
               </form>
             </CardContent>
           </Card>
         ) : (
           <Card>
-            <CardContent className="py-12 text-center text-sm text-slate-600">
-              No authorised player passports available for your account yet. Request access by
-              scanning a player’s Bowling Passport QR code.
+            <CardContent className="py-12 text-center text-sm text-[#6E6E73]">
+              No authorised player passports yet. Ask a bowler to share their Passport QR code.
             </CardContent>
           </Card>
         )
@@ -395,336 +407,358 @@ export const PassportPage: React.FC = () => {
         <>
           {/* Critical Medical Red Flag Banner */}
           {workload.hasMedicalRedFlag && (
-            <div className="rounded-xl border-2 border-red-500 bg-red-50 p-4 text-red-900 flex items-start gap-3">
-              <AlertTriangle className="h-6 w-6 shrink-0 text-red-600 mt-0.5" />
+            <div className="rounded-2xl border-2 border-[#FF3B30] bg-[#FF3B30]/10 p-4 text-[#C92117] flex items-start gap-3">
+              <AlertTriangle className="h-6 w-6 shrink-0 mt-0.5" />
               <div>
                 <div className="font-bold text-base">{t(language, 'stopBowlingWarning')}</div>
-                <p className="text-xs text-red-800 mt-1">
-                  Critical lower-back pain alert active. Coaches cannot dismiss medical red-flag
-                  warnings on behalf of the player.
+                <p className="text-xs mt-1">
+                  Medical red-flag active. Coaches cannot dismiss this warning.
                 </p>
               </div>
             </div>
           )}
 
-          {/* Top Passport Summary Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Identity & QR Card (Apple Health / White Mode Card) */}
-            <Card className="lg:col-span-1 bg-white border-black/[0.06]">
-              <CardContent className="space-y-4">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="inline-block rounded-full bg-[#16A34A]/10 px-2.5 py-0.5 text-xs font-semibold text-[#16A34A]">
-                      {workload.ageGroup} • {calculateAge(activePassport.dateOfBirth)} yrs
-                      {isUnder18(activePassport.dateOfBirth) ? ' (U18 Protected)' : ''}
-                    </span>
-                    <h2 className="mt-2 text-xl font-bold tracking-tight text-[#1D1D1F]">
-                      {activePassport.fullName}
-                    </h2>
-                    <p className="text-xs text-[#6E6E73]">
-                      {activePassport.bowlingStyle} • {activePassport.battingStyle}
-                    </p>
-                  </div>
-                  <ReadinessPill status={workload.readinessStatus} />
+          {/* Hero Bowler Summary Card */}
+          <Card>
+            <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-[#16A34A]/10 px-2.5 py-0.5 text-xs font-semibold text-[#16A34A]">
+                    {workload.ageGroup} • {calculateAge(activePassport.dateOfBirth)} yrs
+                    {isUnder18(activePassport.dateOfBirth) ? ' (U18)' : ''}
+                  </span>
+                  <span className="text-xs text-[#6E6E73] font-mono">
+                    {activePassport.passportCode}
+                  </span>
                 </div>
+                <h2 className="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-[#1D1D1F]">
+                  {activePassport.fullName}
+                </h2>
+                <p className="text-sm text-[#6E6E73]">
+                  {activePassport.bowlingStyle} • {activePassport.guidelinePackCode}
+                </p>
+              </div>
 
-                <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#F5F5F7] p-3.5 text-xs">
-                  <div>
-                    <div className="text-[#6E6E73]">Passport ID</div>
-                    <div className="font-mono font-semibold text-[#1D1D1F]">
-                      {activePassport.passportCode}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[#6E6E73]">Guideline Pack</div>
-                    <div className="font-semibold text-[#1D1D1F]">
-                      {activePassport.guidelinePackCode}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[#6E6E73]">Emergency Contact</div>
-                    <div className="font-medium truncate text-[#1D1D1F]">
-                      {activePassport.emergencyContactName ?? 'Not set'}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[#6E6E73]">Emergency Phone</div>
-                    <div className="font-medium text-[#1D1D1F]">
-                      {activePassport.emergencyContactPhone ?? '—'}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Player-Owned QR Code */}
-                <div className="flex items-center gap-4 rounded-2xl border border-black/[0.06] bg-[#F5F5F7]/70 p-3.5 text-[#1D1D1F]">
-                  <div className="rounded-xl bg-white p-1.5 shadow-2xs">
-                    <QRCodeSVG value={activePassport.qrToken} size={72} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#1D1D1F]">Coach Sharing QR</div>
-                    <div className="text-[11px] text-[#6E6E73]">
-                      Coaches scan to request access. Approval required.
-                    </div>
-                    <div className="mt-1 truncate font-mono text-[10px] font-semibold text-[#16A34A]">
-                      {activePassport.qrToken}
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Workload & Readiness Metrics */}
-            <Card className="lg:col-span-2">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Combined Cross-Organisation Workload & Readiness</CardTitle>
+              <div className="flex items-center justify-between sm:flex-col sm:items-end gap-2">
                 <ReadinessPill status={workload.readinessStatus} />
-              </CardHeader>
-              <CardContent className="space-y-5">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="rounded-lg border border-slate-200 p-3">
-                    <div className="text-xs text-slate-500">{t(language, 'dailyBalls')}</div>
-                    <div className="mt-1 text-2xl font-bold text-slate-900">
+                <div className="text-xs font-medium text-[#6E6E73] text-right">
+                  {workload.suggestedMaxAdditionalBallsToday !== null
+                    ? `Max today: +${workload.suggestedMaxAdditionalBallsToday} balls`
+                    : 'No cap set'}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Apple iOS Segmented Control */}
+          <div className="grid grid-cols-3 rounded-2xl bg-black/[0.06] p-1 text-xs sm:text-sm font-semibold">
+            {(
+              [
+                { id: 'overview', label: 'Overview' },
+                { id: 'sessions', label: `Sessions (${playerSessions.length})` },
+                { id: 'access', label: 'Coaches & QR' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`rounded-xl py-2.5 transition-all ${
+                  activeTab === tab.id
+                    ? 'bg-white text-[#1D1D1F] shadow-xs'
+                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* TAB 1: OVERVIEW */}
+          {activeTab === 'overview' && (
+            <div className="space-y-5 animate-ios-in">
+              {/* 4 Clean KPI Tiles */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="text-xs font-medium text-[#6E6E73]">
+                      {t(language, 'dailyBalls')}
+                    </div>
+                    <div className="mt-1 text-2xl sm:text-3xl font-bold tabular-nums text-[#1D1D1F]">
                       {workload.dailyBalls}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-[#6E6E73]">
                       {ballsToOversDisplay(workload.dailyBalls)}
                     </div>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 p-3">
-                    <div className="text-xs text-slate-500">Rolling 7-Day</div>
-                    <div className="mt-1 text-2xl font-bold text-slate-900">
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="text-xs font-medium text-[#6E6E73]">7-Day Total</div>
+                    <div className="mt-1 text-2xl sm:text-3xl font-bold tabular-nums text-[#1D1D1F]">
                       {workload.rolling7DayBalls}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-[#6E6E73]">
                       {ballsToOversDisplay(workload.rolling7DayBalls)}
                     </div>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 p-3">
-                    <div className="text-xs text-slate-500">{t(language, 'bowlingDays')} (7d)</div>
-                    <div className="mt-1 text-2xl font-bold text-slate-900">
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="text-xs font-medium text-[#6E6E73]">
+                      {t(language, 'bowlingDays')} (7d)
+                    </div>
+                    <div className="mt-1 text-2xl sm:text-3xl font-bold tabular-nums text-[#1D1D1F]">
                       {workload.rolling7DayBowlingDays}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-[#6E6E73]">
                       {workload.consecutiveBowlingDays} consecutive
                     </div>
-                  </div>
-                  <div className="rounded-lg border border-slate-200 p-3">
-                    <div className="text-xs text-slate-500">Max Add’l Today</div>
-                    <div className="mt-1 text-2xl font-bold text-cyan-700">
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="text-xs font-medium text-[#6E6E73]">Max Add’l Today</div>
+                    <div className="mt-1 text-2xl sm:text-3xl font-bold tabular-nums text-[#16A34A]">
                       {workload.suggestedMaxAdditionalBallsToday !== null
                         ? workload.suggestedMaxAdditionalBallsToday
-                        : 'N/A'}
+                        : '—'}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-[#6E6E73]">
                       {workload.appliedRule
-                        ? `Limit: ${workload.appliedRule.maxBallsPerDay} balls/day`
-                        : 'No configured cap'}
+                        ? `Cap: ${workload.appliedRule.maxBallsPerDay}b`
+                        : 'No cap'}
                     </div>
-                  </div>
-                </div>
+                  </CardContent>
+                </Card>
+              </div>
 
-                {/* Readiness Reason & Next Action */}
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-1.5 text-xs">
-                  <div className="font-semibold text-slate-900">Readiness Assessment:</div>
-                  <ul className="list-disc pl-4 space-y-0.5 text-slate-700">
-                    {workload.readinessReasons.map((r, i) => (
-                      <li key={i}>{r}</li>
-                    ))}
-                  </ul>
-                  <div className="pt-1 font-medium text-cyan-900">
-                    Suggested Next Action: {workload.suggestedNextAction}
+              {/* Concise Readiness Guidance */}
+              <Card>
+                <CardContent className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-[#1D1D1F]">Readiness Guidance</span>
+                    <span className="text-xs text-[#6E6E73]">
+                      {workload.acwrSufficientData
+                        ? `ACWR: ${workload.acwrRatio} (monitoring only)`
+                        : 'ACWR: Insufficient 21d history'}
+                    </span>
                   </div>
-                  <div className="pt-1 text-[11px] text-slate-500">
-                    {workload.acwrSufficientData
-                      ? `ACWR (4-wk monitoring ratio): ${workload.acwrRatio} — ${workload.acwrLimitationNote}`
-                      : workload.acwrLimitationNote}
-                  </div>
-                </div>
+                  <p className="text-sm text-[#1D1D1F]">{workload.suggestedNextAction}</p>
+                  <p className="text-xs text-[#6E6E73]">{workload.readinessReasons[0]}</p>
+                </CardContent>
+              </Card>
 
-                {/* 4-Week Workload Chart */}
-                <div className="h-48 w-full">
+              {/* 4-Week Workload Chart */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>4-Week Bowling Trend</CardTitle>
+                </CardHeader>
+                <CardContent className="h-52">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={workload.fourWeekHistory}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E5E5EA" />
                       <XAxis dataKey="weekLabel" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} />
                       <Tooltip />
-                      <Bar dataKey="totalBalls" name="Balls Bowled" fill="#16A34A" radius={[8, 8, 0, 0]} />
+                      <Bar
+                        dataKey="totalBalls"
+                        name="Balls Bowled"
+                        fill="#16A34A"
+                        radius={[8, 8, 0, 0]}
+                      />
                     </BarChart>
                   </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                </CardContent>
+              </Card>
 
-          {/* Linked Organisations, Approved Coaches & Consent Controls */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
+              {/* Active Alerts (if any) */}
+              {playerAlerts.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Active Alerts</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2.5">
+                    {playerAlerts.slice(0, 3).map((al) => (
+                      <div
+                        key={al.id}
+                        className={`rounded-xl border p-3.5 text-sm ${
+                          al.severity === 'critical'
+                            ? 'border-[#FF3B30]/30 bg-[#FF3B30]/10 text-[#C92117]'
+                            : 'border-[#FF9500]/30 bg-[#FF9500]/10 text-[#B25E00]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold">{al.title}</span>
+                          {!al.acknowledgedAt && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                void acknowledgeAlert(al.id).then((res) =>
+                                  setActionMsg(res.message)
+                                );
+                              }}
+                            >
+                              Acknowledge
+                            </Button>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs">{al.message}</p>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: SESSIONS */}
+          {activeTab === 'sessions' && (
+            <Card className="animate-ios-in">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Building2 className="h-4 w-4 text-cyan-600" />
-                  Linked Organisations & Approved Coaches
-                </CardTitle>
+                <CardTitle>Combined Bowling Sessions</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-wrap gap-2">
-                  {linkedOrgs.map((org) => (
-                    <span
-                      key={org.id}
-                      className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-800"
-                    >
-                      {org.name} ({org.type})
-                    </span>
-                  ))}
-                </div>
-
-                <div className="space-y-2">
-                  {playerConsents.map((c) => (
+              <CardContent className="space-y-2.5">
+                {playerSessions.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-[#6E6E73]">
+                    No sessions logged yet.
+                  </p>
+                ) : (
+                  playerSessions.slice(0, 15).map((s) => (
                     <div
-                      key={c.id}
-                      className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-xs"
+                      key={s.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-black/[0.06] bg-[#F5F5F7]/60 p-3.5"
                     >
-                      <div>
-                        <div className="font-semibold text-slate-900">{c.coachName}</div>
-                        <div className="text-slate-500">
-                          {c.organisationName} • {c.canView ? 'View' : ''}{' '}
-                          {c.canLog ? '• Log' : ''}
-                          {c.approvedByParentAt ? ' • Parent Co-Approved' : ''}
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-[#1D1D1F] truncate">
+                          {s.organisationName ?? 'Self-logged'} •{' '}
+                          <span className="capitalize">{s.sessionType.replace('_', ' ')}</span>
+                        </div>
+                        <div className="text-xs text-[#6E6E73] mt-0.5">
+                          {formatDisplayDate(s.sessionDate)} • RPE {s.effortRating}/10
                         </div>
                       </div>
-                      {(currentUser?.role === 'bowler' || currentUser?.role === 'parent') && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            revokeConsent(c.id);
-                            setActionMsg(`Revoked access for ${c.coachName}.`);
-                          }}
-                        >
-                          <ShieldOff className="h-3.5 w-3.5 text-red-600" />
-                          Revoke
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Recent Alerts */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Alerts & Consent Audit</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {playerAlerts.length === 0 ? (
-                  <p className="text-xs text-slate-500">No active alerts for this bowler.</p>
-                ) : (
-                  playerAlerts.slice(0, 4).map((al) => (
-                    <div
-                      key={al.id}
-                      className={`rounded-lg border p-3 text-xs ${
-                        al.severity === 'critical'
-                          ? 'border-red-200 bg-red-50 text-red-900'
-                          : 'border-amber-200 bg-amber-50 text-amber-900'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold">{al.title}</span>
-                        {!al.acknowledgedAt && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void acknowledgeAlert(al.id).then((res) =>
-                                setActionMsg(res.message)
-                              );
-                            }}
-                            className="rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 border border-slate-300"
-                          >
-                            Acknowledge
-                          </button>
-                        )}
+                      <div className="text-right shrink-0 space-y-1">
+                        <div className="text-sm font-bold tabular-nums text-[#1D1D1F]">
+                          {s.deliveries}b ({ballsToOversDisplay(s.deliveries)})
+                        </div>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {s.status === 'awaiting_coach_confirmation' &&
+                          currentUser?.role === 'coach' ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void confirmSession(s.id)}
+                            >
+                              Confirm
+                            </Button>
+                          ) : (
+                            <SyncStatusBadge status={s.syncStatus} />
+                          )}
+                        </div>
                       </div>
-                      <p className="mt-1">{al.message}</p>
                     </div>
                   ))
                 )}
-
-                <div className="pt-2 border-t border-slate-100">
-                  <div className="text-xs font-semibold text-slate-700 mb-1.5">
-                    Recent Consent & Audit History
-                  </div>
-                  {auditLogs.slice(0, 3).map((log) => (
-                    <div key={log.id} className="text-[11px] text-slate-500 py-0.5">
-                      • {log.action.replace(/_/g, ' ')} by {log.actorName ?? 'System'} (
-                      {formatDisplayDate(log.createdAt)})
-                    </div>
-                  ))}
-                </div>
               </CardContent>
             </Card>
-          </div>
+          )}
 
-          {/* Recent Bowling Sessions across ALL approved organisations */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <UserCheck className="h-4 w-4 text-cyan-600" />
-                Recent Bowling Sessions (Combined Across Organisations)
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 text-slate-500 uppercase">
-                  <tr>
-                    <th className="py-2 pr-4">Date</th>
-                    <th className="py-2 pr-4">Organisation</th>
-                    <th className="py-2 pr-4">Type</th>
-                    <th className="py-2 pr-4">Deliveries</th>
-                    <th className="py-2 pr-4">Effort</th>
-                    <th className="py-2 pr-4">Status</th>
-                    <th className="py-2">Sync</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {playerSessions.slice(0, 10).map((s) => (
-                    <tr key={s.id}>
-                      <td className="py-2.5 pr-4 font-medium text-slate-900">
-                        {formatDisplayDate(s.sessionDate)}
-                      </td>
-                      <td className="py-2.5 pr-4 text-slate-700">{s.organisationName}</td>
-                      <td className="py-2.5 pr-4 capitalize text-slate-600">
-                        {s.sessionType.replace('_', ' ')}
-                      </td>
-                      <td className="py-2.5 pr-4 font-semibold text-slate-900">
-                        {s.deliveries} balls ({ballsToOversDisplay(s.deliveries)})
-                      </td>
-                      <td className="py-2.5 pr-4 text-slate-600">{s.effortRating}/10</td>
-                      <td className="py-2.5 pr-4">
-                        {s.status === 'awaiting_coach_confirmation' &&
-                        currentUser?.role === 'coach' ? (
+          {/* TAB 3: COACHES & QR */}
+          {activeTab === 'access' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 animate-ios-in">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <QrCode className="h-4 w-4 text-[#16A34A]" />
+                    Coach Sharing QR
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex items-center gap-4">
+                  <div className="rounded-2xl border border-black/[0.06] bg-white p-2.5 shadow-xs">
+                    <QRCodeSVG value={activePassport.qrToken} size={96} />
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <div className="text-sm font-semibold text-[#1D1D1F]">
+                      Share with a Coach
+                    </div>
+                    <p className="text-xs text-[#6E6E73]">
+                      Coaches scan this code to request access. You approve every request.
+                    </p>
+                    <div className="truncate font-mono text-xs font-semibold text-[#16A34A]">
+                      {activePassport.qrToken}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-[#16A34A]" />
+                    Approved Coaches &amp; Teams
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {linkedOrgs.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {linkedOrgs.map((org) => (
+                        <span
+                          key={org.id}
+                          className="rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-medium text-[#1D1D1F]"
+                        >
+                          {org.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {playerConsents.length === 0 ? (
+                    <p className="text-xs text-[#6E6E73]">No approved coaches yet.</p>
+                  ) : (
+                    playerConsents.map((c) => (
+                      <div
+                        key={c.id}
+                        className="flex items-center justify-between rounded-xl border border-black/[0.06] p-3"
+                      >
+                        <div>
+                          <div className="text-sm font-semibold text-[#1D1D1F]">{c.coachName}</div>
+                          <div className="text-xs text-[#6E6E73]">
+                            {c.organisationName}
+                            {c.approvedByParentAt ? ' • Parent Co-Approved' : ''}
+                          </div>
+                        </div>
+                        {(currentUser?.role === 'bowler' || currentUser?.role === 'parent') && (
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => confirmSession(s.id)}
+                            onClick={() => {
+                              void revokeConsent(c.id);
+                              setActionMsg(`Revoked access for ${c.coachName}.`);
+                            }}
                           >
-                            Confirm
+                            <ShieldOff className="h-3.5 w-3.5 text-[#FF3B30]" />
+                            Revoke
                           </Button>
-                        ) : (
-                          <span className="capitalize text-slate-600">
-                            {s.status.replace(/_/g, ' ')}
-                          </span>
                         )}
-                      </td>
-                      <td className="py-2.5">
-                        <SyncStatusBadge status={s.syncStatus} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
+                      </div>
+                    ))
+                  )}
+
+                  {auditLogs.length > 0 && (
+                    <div className="pt-2 border-t border-black/[0.06] flex items-center justify-between text-xs text-[#6E6E73]">
+                      <span>
+                        Last audit: {auditLogs[0].action.replace(/_/g, ' ')} (
+                        {formatDisplayDate(auditLogs[0].createdAt)})
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </>
       )}
     </div>

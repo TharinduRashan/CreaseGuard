@@ -66,10 +66,11 @@ export const CheckInPage: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">{t(language, 'navCheckIn')}</h1>
-        <p className="text-sm text-slate-600">
-          20-second pre-session wellness check. This is a safety screening tool, not a medical
-          diagnosis.
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D1D1F]">
+          {t(language, 'navCheckIn')}
+        </h1>
+        <p className="text-sm text-[#6E6E73]">
+          20-second pre-session wellness check. Not a medical diagnosis.
         </p>
       </div>
 
@@ -96,7 +97,7 @@ export const CheckInPage: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <HeartPulse className="h-5 w-5 text-cyan-600" />
+            <HeartPulse className="h-5 w-5 text-[#16A34A]" />
             Quick Check-In
           </CardTitle>
         </CardHeader>
@@ -162,10 +163,10 @@ export const CheckInPage: React.FC = () => {
                     key={opt.value}
                     type="button"
                     onClick={() => setMuscleSoreness(opt.value)}
-                    className={`rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                    className={`rounded-xl border px-3 py-3 min-h-[46px] text-xs font-semibold transition-all active:scale-[0.97] ${
                       muscleSoreness === opt.value
-                        ? 'border-cyan-600 bg-cyan-50 text-cyan-900'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-[#16A34A] bg-[#16A34A]/10 text-[#15803D]'
+                        : 'border-black/10 bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]'
                     }`}
                   >
                     {opt.label}
@@ -184,10 +185,10 @@ export const CheckInPage: React.FC = () => {
                     key={opt.value}
                     type="button"
                     onClick={() => setSleepQuality(opt.value)}
-                    className={`rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                    className={`rounded-xl border px-3 py-3 min-h-[46px] text-xs font-semibold transition-all active:scale-[0.97] ${
                       sleepQuality === opt.value
-                        ? 'border-cyan-600 bg-cyan-50 text-cyan-900'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-[#16A34A] bg-[#16A34A]/10 text-[#15803D]'
+                        : 'border-black/10 bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]'
                     }`}
                   >
                     {opt.label}

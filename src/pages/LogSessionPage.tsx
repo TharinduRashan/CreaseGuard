@@ -64,9 +64,11 @@ export const LogSessionPage: React.FC = () => {
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{t(language, 'navLogSession')}</h1>
-          <p className="text-sm text-slate-600">
-            15-second workload capture. Works offline and syncs automatically without duplicates.
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D1D1F]">
+            {t(language, 'navLogSession')}
+          </h1>
+          <p className="text-sm text-[#6E6E73]">
+            15-second workload capture. Works offline and syncs automatically.
           </p>
         </div>
 
@@ -92,7 +94,7 @@ export const LogSessionPage: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ClipboardPlus className="h-5 w-5 text-cyan-600" />
+            <ClipboardPlus className="h-5 w-5 text-[#16A34A]" />
             {bulkMode ? 'Bulk Squad Session Log' : 'Session Details'}
           </CardTitle>
         </CardHeader>
@@ -191,10 +193,10 @@ export const LogSessionPage: React.FC = () => {
                       key={preset}
                       type="button"
                       onClick={() => setDeliveries(preset)}
-                      className={`rounded px-2 py-0.5 text-[11px] font-semibold border ${
+                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold border transition-all active:scale-95 ${
                         deliveries === preset
-                          ? 'bg-cyan-600 text-white border-cyan-600'
-                          : 'bg-slate-50 text-slate-700 border-slate-200'
+                          ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                          : 'bg-[#F5F5F7] text-[#1D1D1F] border-black/10'
                       }`}
                     >
                       {preset}b
@@ -223,7 +225,7 @@ export const LogSessionPage: React.FC = () => {
                 max={10}
                 value={effortRating}
                 onChange={(e) => setEffortRating(Number(e.target.value))}
-                className="w-full accent-cyan-600"
+                className="w-full accent-[#16A34A]"
               />
             </div>
 
