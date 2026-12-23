@@ -1,20 +1,4 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import {
-  DEMO_ACCESS_REQUESTS,
-  DEMO_ACTION_ANALYSES,
-  DEMO_ALERTS,
-  DEMO_AUDIT_LOGS,
-  DEMO_CHECK_INS,
-  DEMO_CONSENTS,
-  DEMO_GUARDIANS,
-  DEMO_NOTIFICATIONS,
-  DEMO_ORGANISATIONS,
-  DEMO_ORG_MEMBERS,
-  DEMO_PASSPORTS,
-  DEMO_PROFILES,
-  DEMO_SESSIONS,
-  DEMO_SQUADS,
-} from '@/data/demo-data';
 import { DEFAULT_GUIDELINE_PACKS } from '@/lib/guidelines';
 import {
   cacheCheckInsLocally,
@@ -166,51 +150,34 @@ const AppDataContext = createContext<AppDataContextValue | null>(null);
 
 export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const supabaseConfigured = isSupabaseConfigured();
-  const [mode, setMode] = useState<'demo' | 'supabase'>('demo');
+  const [mode, setMode] = useState<'demo' | 'supabase'>('supabase');
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
-  const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(false);
+  const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(true);
   const [language, setLanguage] = useState<LanguageCode>('en');
 
-  const [currentUser, setCurrentUser] = useState<Profile | null>(DEMO_PROFILES[0]);
-  const [allProfiles, setAllProfiles] = useState<Profile[]>(DEMO_PROFILES);
-  const [organisations, setOrganisations] = useState<Organisation[]>(DEMO_ORGANISATIONS);
-  const [orgMembers, setOrgMembers] = useState<OrganisationMember[]>(DEMO_ORG_MEMBERS);
-  const [passports, setPassports] = useState<PlayerPassport[]>(DEMO_PASSPORTS);
-  const [guardians, setGuardians] = useState<GuardianLink[]>(DEMO_GUARDIANS);
-  const [accessRequests, setAccessRequests] = useState<CoachAccessRequest[]>(DEMO_ACCESS_REQUESTS);
-  const [consents, setConsents] = useState<PlayerConsent[]>(DEMO_CONSENTS);
-  const [sessions, setSessions] = useState<BowlingSession[]>(DEMO_SESSIONS);
-  const [checkIns, setCheckIns] = useState<CheckIn[]>(DEMO_CHECK_INS);
-  const [alerts, setAlerts] = useState<ReadinessAlert[]>(DEMO_ALERTS);
-  const [squads, setSquads] = useState<Squad[]>(DEMO_SQUADS);
+  const [currentUser, setCurrentUser] = useState<Profile | null>(null);
+  const [allProfiles, setAllProfiles] = useState<Profile[]>([]);
+  const [organisations, setOrganisations] = useState<Organisation[]>([]);
+  const [orgMembers, setOrgMembers] = useState<OrganisationMember[]>([]);
+  const [passports, setPassports] = useState<PlayerPassport[]>([]);
+  const [guardians, setGuardians] = useState<GuardianLink[]>([]);
+  const [accessRequests, setAccessRequests] = useState<CoachAccessRequest[]>([]);
+  const [consents, setConsents] = useState<PlayerConsent[]>([]);
+  const [sessions, setSessions] = useState<BowlingSession[]>([]);
+  const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
+  const [alerts, setAlerts] = useState<ReadinessAlert[]>([]);
+  const [squads, setSquads] = useState<Squad[]>([]);
   const [guidelinePacks, setGuidelinePacks] = useState<GuidelinePack[]>(DEFAULT_GUIDELINE_PACKS);
-  const [actionAnalyses, setActionAnalyses] = useState<ActionAnalysis[]>(DEMO_ACTION_ANALYSES);
-  const [notifications, setNotifications] = useState<AppNotification[]>(DEMO_NOTIFICATIONS);
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(DEMO_AUDIT_LOGS);
+  const [actionAnalyses, setActionAnalyses] = useState<ActionAnalysis[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [offlineQueue, setOfflineQueue] = useState<OfflineQueueItem[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  const loadDemoDataset = useCallback((profile: Profile | null) => {
-    setMode('demo');
-    setCurrentUser(profile);
-    setAllProfiles(DEMO_PROFILES);
-    setOrganisations(DEMO_ORGANISATIONS);
-    setOrgMembers(DEMO_ORG_MEMBERS);
-    setPassports(DEMO_PASSPORTS);
-    setGuardians(DEMO_GUARDIANS);
-    setAccessRequests(DEMO_ACCESS_REQUESTS);
-    setConsents(DEMO_CONSENTS);
-    setSessions(DEMO_SESSIONS);
-    setCheckIns(DEMO_CHECK_INS);
-    setAlerts(DEMO_ALERTS);
-    setSquads(DEMO_SQUADS);
-    setGuidelinePacks(DEFAULT_GUIDELINE_PACKS);
-    setActionAnalyses(DEMO_ACTION_ANALYSES);
-    setNotifications(DEMO_NOTIFICATIONS);
-    setAuditLogs(DEMO_AUDIT_LOGS);
-    if (profile) setLanguage(profile.preferredLanguage);
+  const loadDemoDataset = useCallback((_profile: Profile | null) => {
+    // Demo mode disabled for real-world competition use
   }, []);
 
   const hydrateFromSupabase = useCallback(async (userId: string, fallbackEmail?: string) => {
@@ -255,10 +222,15 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // Restore active Supabase session if present
   useEffect(() => {
     const supabase = getSupabaseClient();
-    if (!supabase) return;
+    if (!supabase) {
+      setIsLoadingWorkspace(false);
+      return;
+    }
     void supabase.auth.getSession().then(({ data }) => {
       if (data.session?.user) {
         void hydrateFromSupabase(data.session.user.id, data.session.user.email);
+      } else {
+        setIsLoadingWorkspace(false);
       }
     });
   }, [hydrateFromSupabase]);
@@ -366,9 +338,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [syncOfflineQueue]);
 
   const switchDemoUser = useCallback(
-    (profileId: string) => {
-      const found = DEMO_PROFILES.find((p) => p.id === profileId) ?? null;
-      loadDemoDataset(found);
+    (_profileId: string) => {
+      loadDemoDataset(null);
     },
     [loadDemoDataset]
   );
@@ -418,7 +389,13 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const supabase = getSupabaseClient();
     if (supabase) await supabase.auth.signOut();
     setCurrentUser(null);
-    setMode('demo');
+    setPassports([]);
+    setSessions([]);
+    setCheckIns([]);
+    setAlerts([]);
+    setConsents([]);
+    setAccessRequests([]);
+    setNotifications([]);
   }, []);
 
   const createMyPassport = useCallback(

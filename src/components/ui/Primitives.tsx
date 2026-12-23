@@ -63,9 +63,9 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
   const variants = {
     primary:
-      'bg-[#007AFF] text-white hover:bg-[#0066D6] focus:ring-[#007AFF] shadow-sm',
+      'bg-[#16A34A] text-white hover:bg-[#15803D] focus:ring-[#16A34A] shadow-sm',
     secondary:
-      'bg-[#007AFF]/10 text-[#007AFF] hover:bg-[#007AFF]/15 focus:ring-[#007AFF]',
+      'bg-[#16A34A]/10 text-[#15803D] hover:bg-[#16A34A]/15 focus:ring-[#16A34A]',
     outline:
       'border border-black/10 bg-white text-[#1D1D1F] hover:bg-[#F5F5F7] shadow-[0_1px_2px_rgba(0,0,0,0.03)]',
     danger: 'bg-[#FF3B30] text-white hover:bg-[#E03127] focus:ring-[#FF3B30] shadow-sm',
@@ -177,7 +177,7 @@ export const SyncNowButton: React.FC<{
     className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] transition-all active:scale-95 hover:bg-[#F5F5F7] disabled:opacity-45"
     title={isOnline ? 'Sync pending offline records' : 'Offline — waiting for connectivity'}
   >
-    <RefreshCw className={cn('h-3.5 w-3.5 text-[#007AFF]', isSyncing && 'animate-spin')} />
+    <RefreshCw className={cn('h-3.5 w-3.5 text-[#16A34A]', isSyncing && 'animate-spin')} />
     <span>{pendingCount > 0 ? `Sync (${pendingCount})` : 'Synced'}</span>
   </button>
 );

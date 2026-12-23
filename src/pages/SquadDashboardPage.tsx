@@ -162,7 +162,7 @@ export const SquadDashboardPage: React.FC = () => {
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
                 <Bar dataKey="weeklyBalls" name="7d Balls" fill="#1D1D1F" radius={[8, 8, 0, 0]} />
-                <Bar dataKey="dailyBalls" name="Today" fill="#007AFF" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="dailyBalls" name="Today" fill="#16A34A" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

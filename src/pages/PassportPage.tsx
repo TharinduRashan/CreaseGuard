@@ -414,7 +414,7 @@ export const PassportPage: React.FC = () => {
               <CardContent className="space-y-4">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="inline-block rounded-full bg-[#007AFF]/10 px-2.5 py-0.5 text-xs font-semibold text-[#007AFF]">
+                    <span className="inline-block rounded-full bg-[#16A34A]/10 px-2.5 py-0.5 text-xs font-semibold text-[#16A34A]">
                       {workload.ageGroup} • {calculateAge(activePassport.dateOfBirth)} yrs
                       {isUnder18(activePassport.dateOfBirth) ? ' (U18 Protected)' : ''}
                     </span>
@@ -465,7 +465,7 @@ export const PassportPage: React.FC = () => {
                     <div className="text-[11px] text-[#6E6E73]">
                       Coaches scan to request access. Approval required.
                     </div>
-                    <div className="mt-1 truncate font-mono text-[10px] font-semibold text-[#007AFF]">
+                    <div className="mt-1 truncate font-mono text-[10px] font-semibold text-[#16A34A]">
                       {activePassport.qrToken}
                     </div>
                   </div>
@@ -549,7 +549,7 @@ export const PassportPage: React.FC = () => {
                       <XAxis dataKey="weekLabel" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} />
                       <Tooltip />
-                      <Bar dataKey="totalBalls" name="Balls Bowled" fill="#007AFF" radius={[8, 8, 0, 0]} />
+                      <Bar dataKey="totalBalls" name="Balls Bowled" fill="#16A34A" radius={[8, 8, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

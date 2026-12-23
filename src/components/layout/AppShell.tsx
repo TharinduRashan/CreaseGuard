@@ -35,14 +35,10 @@ interface NavItem {
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
-    mode,
     isOnline,
     language,
     setLanguage,
     currentUser,
-    allProfiles,
-    switchDemoUser,
-    signOutDemo,
     signOutSupabase,
     notifications,
     offlineQueue,
@@ -124,11 +120,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const bottomTabs = visibleNav.slice(0, 5);
 
   const handleSignOut = async () => {
-    if (mode === 'supabase') {
-      await signOutSupabase();
-    } else {
-      signOutDemo();
-    }
+    await signOutSupabase();
     navigate('/auth');
   };
 
@@ -137,7 +129,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Apple White Mode Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 bg-white/90 backdrop-blur-xl border-r border-black/[0.08]">
         <div className="flex items-center gap-3 px-5 py-5 border-b border-black/[0.06]">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#007AFF] text-white shadow-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-sm">
             <Shield className="h-5 w-5" />
           </div>
           <div>
@@ -156,7 +148,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 cn(
                   'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98]',
                   isActive
-                    ? 'bg-[#007AFF] text-white shadow-sm'
+                    ? 'bg-[#16A34A] text-white shadow-sm'
                     : 'text-[#1D1D1F]/80 hover:bg-[#F5F5F7] hover:text-[#1D1D1F]'
                 )
               }
@@ -171,27 +163,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </NavLink>
           ))}
         </nav>
-
-        {/* Demo Quick Role Switcher */}
-        {mode === 'demo' && (
-          <div className="border-t border-black/[0.06] p-4 space-y-2 bg-[#F5F5F7]/70">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6E6E73]">
-              Demo Account Switcher
-            </div>
-            <select
-              aria-label="Switch Demo Account"
-              value={currentUser?.id ?? ''}
-              onChange={(e) => switchDemoUser(e.target.value)}
-              className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-medium text-[#1D1D1F] shadow-2xs focus:border-[#007AFF] focus:outline-none"
-            >
-              {allProfiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.fullName} ({p.role})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
 
         <div className="border-t border-black/[0.06] p-4 flex items-center justify-between bg-white">
           <div className="min-w-0">
@@ -217,11 +188,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <div className="flex-1 lg:pl-68 flex flex-col min-h-screen">
         {/* Apple Frosted White Header */}
         <header className="sticky top-0 z-30 border-b border-black/[0.07] bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75">
-          {mode === 'demo' && (
-            <div className="bg-[#F5F5F7] border-b border-black/[0.06] px-4 py-1.5 text-center text-[11px] font-medium text-[#6E6E73]">
-              {t(language, 'demoBanner')}
-            </div>
-          )}
           {!isOnline && (
             <div className="bg-[#FF9500] px-4 py-1.5 text-center text-xs font-semibold text-white flex items-center justify-center gap-2">
               <WifiOff className="h-3.5 w-3.5" />
@@ -240,7 +206,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
               <div className="flex items-center gap-2 lg:hidden">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#007AFF] text-white">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#16A34A] text-white">
                   <Activity className="h-4 w-4" />
                 </div>
                 <span className="font-bold tracking-tight text-[#1D1D1F]">CreaseGuard</span>
@@ -301,23 +267,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           {/* Mobile Sheet / Drawer */}
           {mobileMenuOpen && (
             <div className="border-t border-black/[0.06] bg-white px-4 py-4 text-[#1D1D1F] lg:hidden space-y-3 animate-ios-in">
-              {mode === 'demo' && (
-                <select
-                  aria-label="Switch Demo Account Mobile"
-                  value={currentUser?.id ?? ''}
-                  onChange={(e) => {
-                    switchDemoUser(e.target.value);
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3 py-2.5 text-xs font-medium text-[#1D1D1F]"
-                >
-                  {allProfiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.fullName} ({p.role})
-                    </option>
-                  ))}
-                </select>
-              )}
               <nav className="grid grid-cols-1 gap-1">
                 {visibleNav.map((item) => (
                   <NavLink
@@ -328,7 +277,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     className={({ isActive }) =>
                       cn(
                         'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold',
-                        isActive ? 'bg-[#007AFF] text-white' : 'text-[#1D1D1F] hover:bg-[#F5F5F7]'
+                        isActive ? 'bg-[#16A34A] text-white' : 'text-[#1D1D1F] hover:bg-[#F5F5F7]'
                       )
                     }
                   >
@@ -367,7 +316,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 className={({ isActive }) =>
                   cn(
                     'flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform active:scale-90',
-                    isActive ? 'text-[#007AFF]' : 'text-[#8E8E93]'
+                    isActive ? 'text-[#16A34A]' : 'text-[#8E8E93]'
                   )
                 }
               >
