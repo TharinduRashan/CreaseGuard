@@ -409,8 +409,8 @@ export const PassportPage: React.FC = () => {
 
           {/* Top Passport Summary Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Identity & QR Card */}
-            <Card className="lg:col-span-1 bg-[#0B132B] text-white border-slate-800">
+            {/* Identity & QR Card (iOS Wallet / Health style) */}
+            <Card className="lg:col-span-1 bg-gradient-to-br from-[#0B132B] via-[#111C3A] to-[#0E2446] text-white border-slate-800 shadow-lg">
               <CardContent className="space-y-4">
                 <div className="flex items-start justify-between">
                   <div>

@@ -10,7 +10,7 @@ export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
   <div
     className={cn(
-      'rounded-xl border border-slate-200/80 bg-white shadow-sm',
+      'rounded-2xl border border-slate-200/70 bg-white shadow-[0_2px_10px_-2px_rgba(11,19,43,0.06)]',
       className
     )}
     {...props}
@@ -24,7 +24,7 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   children,
   ...props
 }) => (
-  <div className={cn('border-b border-slate-100 px-5 py-4', className)} {...props}>
+  <div className={cn('border-b border-slate-100/90 px-5 py-4', className)} {...props}>
     {children}
   </div>
 );
@@ -34,7 +34,7 @@ export const CardTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({
   children,
   ...props
 }) => (
-  <h3 className={cn('text-base font-semibold tracking-tight text-slate-900', className)} {...props}>
+  <h3 className={cn('text-[15px] font-semibold tracking-tight text-slate-900', className)} {...props}>
     {children}
   </h3>
 );
@@ -62,21 +62,24 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const variants = {
-    primary: 'bg-[#0B132B] text-white hover:bg-[#162347] focus:ring-cyan-500',
-    secondary: 'bg-cyan-600 text-white hover:bg-cyan-700 focus:ring-cyan-500',
-    outline: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-    danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
-    ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+    primary:
+      'bg-[#0B132B] text-white hover:bg-[#162347] focus:ring-cyan-500 shadow-sm',
+    secondary:
+      'bg-cyan-600 text-white hover:bg-cyan-700 focus:ring-cyan-500 shadow-sm',
+    outline:
+      'border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 shadow-[0_1px_2px_rgba(0,0,0,0.03)]',
+    danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-sm',
+    ghost: 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900',
   };
   const sizes = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2 text-sm',
-    lg: 'px-5 py-3 text-base',
+    sm: 'px-3.5 py-2 text-xs min-h-[34px]',
+    md: 'px-4 py-2.5 text-sm min-h-[42px]',
+    lg: 'px-5 py-3.5 text-[15px] min-h-[48px]',
   };
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold tracking-tight transition-all duration-150 active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         sizes[size],
         className
@@ -95,17 +98,17 @@ export const ReadinessPill: React.FC<{
   const config = {
     green: {
       label: 'GREEN',
-      cls: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      cls: 'bg-emerald-500/12 text-emerald-700 border-emerald-500/25',
       dot: 'bg-emerald-500',
     },
     amber: {
       label: 'AMBER',
-      cls: 'bg-amber-50 text-amber-800 border-amber-200',
+      cls: 'bg-amber-500/12 text-amber-700 border-amber-500/25',
       dot: 'bg-amber-500',
     },
     red: {
       label: 'RED',
-      cls: 'bg-red-50 text-red-800 border-red-200',
+      cls: 'bg-red-500/12 text-red-700 border-red-500/25',
       dot: 'bg-red-500',
     },
   }[status];
@@ -113,8 +116,8 @@ export const ReadinessPill: React.FC<{
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border font-semibold tracking-wide',
-        size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-3 py-1 text-xs',
+        'inline-flex items-center gap-1.5 rounded-full border font-bold tracking-wide backdrop-blur-sm',
+        size === 'sm' ? 'px-2.5 py-0.5 text-[11px]' : 'px-3 py-1 text-xs',
         config.cls
       )}
     >
@@ -151,7 +154,7 @@ export const SyncStatusBadge: React.FC<{ status?: SyncStatus }> = ({ status = 's
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
         cfg.cls
       )}
     >
@@ -171,7 +174,7 @@ export const SyncNowButton: React.FC<{
     type="button"
     onClick={onSync}
     disabled={!isOnline || isSyncing || pendingCount === 0}
-    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-all active:scale-95 hover:bg-slate-50 disabled:opacity-50"
     title={isOnline ? 'Sync pending offline records' : 'Offline — waiting for connectivity'}
   >
     <RefreshCw className={cn('h-3.5 w-3.5 text-cyan-600', isSyncing && 'animate-spin')} />

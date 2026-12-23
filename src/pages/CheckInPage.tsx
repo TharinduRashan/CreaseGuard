@@ -128,11 +128,11 @@ export const CheckInPage: React.FC = () => {
                     key={opt.value}
                     type="button"
                     onClick={() => setLowerBackPain(opt.value)}
-                    className={`rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                    className={`rounded-xl border px-3 py-3 min-h-[46px] text-xs font-semibold transition-all active:scale-[0.97] ${
                       lowerBackPain === opt.value
                         ? opt.value === 'none'
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                          : 'border-red-500 bg-red-50 text-red-800'
+                          ? 'border-emerald-500 bg-emerald-50 text-emerald-800 shadow-sm'
+                          : 'border-red-500 bg-red-50 text-red-800 shadow-sm'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
