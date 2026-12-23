@@ -1,0 +1,335 @@
+import React, { useState } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import {
+  Activity,
+  Bell,
+  Building2,
+  Camera,
+  ClipboardPlus,
+  FileBarChart2,
+  Globe,
+  HeartPulse,
+  LogOut,
+  Menu,
+  Shield,
+  ShieldAlert,
+  UserCheck,
+  Users,
+  Wifi,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { useAppData } from '@/context/AppDataContext';
+import { LANGUAGE_LABELS, t } from '@/i18n/translations';
+import { cn } from '@/lib/utils';
+import type { LanguageCode, UserRole } from '@/types/domain';
+import { SyncNowButton } from '@/components/ui/Primitives';
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: React.ReactNode;
+  roles: UserRole[];
+}
+
+export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const {
+    mode,
+    isOnline,
+    language,
+    setLanguage,
+    currentUser,
+    allProfiles,
+    switchDemoUser,
+    signOutDemo,
+    signOutSupabase,
+    notifications,
+    offlineQueue,
+    isSyncing,
+    syncOfflineQueue,
+  } = useAppData();
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const pendingSyncCount = offlineQueue.filter((i) => i.status !== 'synchronized').length;
+  const unreadNotifications = notifications.filter(
+    (n) => n.recipientProfileId === currentUser?.id && !n.readAt
+  ).length;
+
+  const navItems: NavItem[] = [
+    {
+      to: '/',
+      label: t(language, 'navPassport'),
+      icon: <UserCheck className="h-4 w-4" />,
+      roles: ['bowler', 'parent', 'coach', 'org_admin', 'platform_admin'],
+    },
+    {
+      to: '/check-in',
+      label: t(language, 'navCheckIn'),
+      icon: <HeartPulse className="h-4 w-4" />,
+      roles: ['bowler', 'parent', 'coach'],
+    },
+    {
+      to: '/log-session',
+      label: t(language, 'navLogSession'),
+      icon: <ClipboardPlus className="h-4 w-4" />,
+      roles: ['bowler', 'coach'],
+    },
+    {
+      to: '/squad',
+      label: t(language, 'navSquad'),
+      icon: <Users className="h-4 w-4" />,
+      roles: ['coach', 'org_admin', 'platform_admin'],
+    },
+    {
+      to: '/action-check',
+      label: t(language, 'navActionCheck'),
+      icon: <Camera className="h-4 w-4" />,
+      roles: ['bowler', 'coach'],
+    },
+    {
+      to: '/reports',
+      label: t(language, 'navReports'),
+      icon: <FileBarChart2 className="h-4 w-4" />,
+      roles: ['bowler', 'parent', 'coach', 'org_admin', 'platform_admin'],
+    },
+    {
+      to: '/org-admin',
+      label: t(language, 'navOrgAdmin'),
+      icon: <Building2 className="h-4 w-4" />,
+      roles: ['org_admin', 'platform_admin'],
+    },
+    {
+      to: '/platform-admin',
+      label: t(language, 'navPlatformAdmin'),
+      icon: <ShieldAlert className="h-4 w-4" />,
+      roles: ['platform_admin'],
+    },
+  ];
+
+  const visibleNav = navItems.filter((item) =>
+    currentUser ? item.roles.includes(currentUser.role) : false
+  );
+
+  const handleSignOut = async () => {
+    if (mode === 'supabase') {
+      await signOutSupabase();
+    } else {
+      signOutDemo();
+    }
+    navigate('/auth');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 lg:flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0B132B] text-slate-100 border-r border-slate-800">
+        <div className="flex items-center gap-3 px-5 py-5 border-b border-slate-800/80">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-400">
+            <Shield className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="text-base font-bold tracking-tight text-white">CreaseGuard</div>
+            <div className="text-[11px] text-cyan-300/80">Bowling Passport</div>
+          </div>
+        </div>
+
+        <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
+          {visibleNav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                    : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                )
+              }
+            >
+              {item.icon}
+              <span>{item.label}</span>
+              {item.to === '/reports' && unreadNotifications > 0 && (
+                <span className="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {unreadNotifications}
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+
+        {/* Demo Quick Role Switcher */}
+        {mode === 'demo' && (
+          <div className="border-t border-slate-800 p-4 space-y-2 bg-[#080E20]">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
+              Demo Account Switcher
+            </div>
+            <select
+              aria-label="Switch Demo Account"
+              value={currentUser?.id ?? ''}
+              onChange={(e) => switchDemoUser(e.target.value)}
+              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+            >
+              {allProfiles.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.fullName} ({p.role})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="border-t border-slate-800 p-4 flex items-center justify-between">
+          <div className="min-w-0">
+            <div className="truncate text-sm font-medium text-white">
+              {currentUser?.fullName ?? 'Guest'}
+            </div>
+            <div className="text-xs capitalize text-slate-400">
+              {currentUser?.role.replace('_', ' ')}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+            title="Sign out"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 lg:pl-68 flex flex-col min-h-screen">
+        {/* Top Banner / Status Bar */}
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+          {mode === 'demo' && (
+            <div className="bg-[#111C3A] px-4 py-1.5 text-center text-[11px] font-medium text-cyan-200">
+              {t(language, 'demoBanner')}
+            </div>
+          )}
+          {!isOnline && (
+            <div className="bg-amber-500 px-4 py-1.5 text-center text-xs font-semibold text-slate-950 flex items-center justify-center gap-2">
+              <WifiOff className="h-3.5 w-3.5" />
+              {t(language, 'offlineBanner')}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between px-4 py-3 sm:px-6">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+                aria-label="Toggle menu"
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+              <div className="flex items-center gap-2 lg:hidden">
+                <Activity className="h-5 w-5 text-cyan-600" />
+                <span className="font-bold text-slate-900">CreaseGuard</span>
+              </div>
+              <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium',
+                    isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-100 text-amber-800'
+                  )}
+                >
+                  {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+                  {isOnline ? 'Online' : 'Offline'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              <SyncNowButton
+                pendingCount={pendingSyncCount}
+                isSyncing={isSyncing}
+                isOnline={isOnline}
+                onSync={() => void syncOfflineQueue()}
+              />
+
+              <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1">
+                <Globe className="h-3.5 w-3.5 text-slate-500" />
+                <select
+                  aria-label="Language"
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value as LanguageCode)}
+                  className="bg-transparent text-xs font-medium text-slate-700 focus:outline-none"
+                >
+                  {(Object.keys(LANGUAGE_LABELS) as LanguageCode[]).map((code) => (
+                    <option key={code} value={code}>
+                      {LANGUAGE_LABELS[code]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate('/reports')}
+                className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+                aria-label="Notifications"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Drawer */}
+          {mobileMenuOpen && (
+            <div className="border-t border-slate-200 bg-[#0B132B] px-4 py-4 text-slate-100 lg:hidden space-y-3">
+              {mode === 'demo' && (
+                <select
+                  aria-label="Switch Demo Account Mobile"
+                  value={currentUser?.id ?? ''}
+                  onChange={(e) => {
+                    switchDemoUser(e.target.value);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                >
+                  {allProfiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.fullName} ({p.role})
+                    </option>
+                  ))}
+                </select>
+              )}
+              <nav className="grid grid-cols-1 gap-1">
+                {visibleNav.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/'}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium',
+                        isActive ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-300'
+                      )
+                    }
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </NavLink>
+                ))}
+              </nav>
+            </div>
+          )}
+        </header>
+
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 max-w-7xl w-full mx-auto pb-24 lg:pb-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --cg-navy: #0B132B;
+    --cg-navy-800: #111C3A;
+    --cg-teal: #06B6D4;
+    --cg-green: #10B981;
+    --cg-amber: #F59E0B;
+    --cg-red: #EF4444;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+}
+
+/* Custom utility classes for sports-science status pills */
+.status-green {
+  @apply bg-emerald-50 text-emerald-800 border-emerald-200;
+}
+.status-amber {
+  @apply bg-amber-50 text-amber-800 border-amber-200;
+}
+.status-red {
+  @apply bg-red-50 text-red-800 border-red-200;
+}

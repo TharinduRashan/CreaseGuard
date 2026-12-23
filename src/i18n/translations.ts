@@ -1,0 +1,100 @@
+import type { LanguageCode } from '@/types/domain';
+
+export const LANGUAGE_LABELS: Record<LanguageCode, string> = {
+  en: 'English',
+  si: 'සිංහල',
+  ta: 'தமிழ்',
+};
+
+const dict = {
+  en: {
+    appTagline: 'Protect Every Spell, Preserve Every Fast Bowler',
+    demoBanner: 'DEMO MODE — Isolated demonstration data. Real Supabase data is never mixed.',
+    offlineBanner: 'Offline Mode — Sessions & check-ins are saved locally and queued for sync.',
+    navPassport: 'Bowling Passport',
+    navCheckIn: 'Pain & Fatigue Check-In',
+    navLogSession: 'Log Session',
+    navSquad: 'Squad Dashboard',
+    navActionCheck: 'PhoneCam Action Check',
+    navReports: 'Reports & Alerts',
+    navOrgAdmin: 'Organisation Admin',
+    navPlatformAdmin: 'Platform Admin',
+    readinessGreen: 'GREEN — Ready to Bowl',
+    readinessAmber: 'AMBER — Caution / Monitor',
+    readinessRed: 'RED — Stop / Rest Required',
+    stopBowlingWarning:
+      'STOP BOWLING. Do not continue this session. Please speak with a qualified sports doctor or physiotherapist.',
+    weeklySummaryTitle: 'Weekly Workload Summary',
+    totalBallsBowled: 'Total Balls Bowled',
+    bowlingDays: 'Bowling Days',
+    consecutiveDays: 'Consecutive Days',
+    dailyBalls: 'Today’s Balls',
+    suggestedMaxToday: 'Suggested Max Additional Balls Today',
+    syncSavedLocally: 'Saved locally',
+    syncWaiting: 'Waiting to sync',
+    syncSynchronized: 'Synchronized',
+    syncFailed: 'Sync failed',
+  },
+  si: {
+    appTagline: 'සෑම පන්දුවාරයක්ම සුරකින්න, සෑම වේග පන්දු යවන්නෙකුම රැකගන්න',
+    demoBanner: 'ආදර්ශන ප්‍රකාරය — ආදර්ශන දත්ත පමණි. සැබෑ පරිශීලක දත්ත සමඟ මිශ්‍ර නොවේ.',
+    offlineBanner: 'නොබැඳි ප්‍රකාරය — දත්ත දේශීයව සුරැකේ. අන්තර්ජාලය ලැබුණු විට සමමුහුර්ත වේ.',
+    navPassport: 'පන්දු යැවීමේ ගමන් බලපත්‍රය',
+    navCheckIn: 'වේදනා හා තෙහෙට්ටු පරීක්ෂාව',
+    navLogSession: 'සැසිය සටහන් කරන්න',
+    navSquad: 'සංචිත පුවරුව',
+    navActionCheck: 'PhoneCam ඉරියව් පරීක්ෂාව',
+    navReports: 'වාර්තා සහ දැනුම්දීම්',
+    navOrgAdmin: 'ආයතන පරිපාලනය',
+    navPlatformAdmin: 'පද්ධති පරිපාලනය',
+    readinessGreen: 'කොළ — පන්දු යැවීමට සූදානම්',
+    readinessAmber: 'කහ — අවධානයෙන් සිටින්න',
+    readinessRed: 'රතු — නවත්වන්න / විවේකය අවශ්‍යයි',
+    stopBowlingWarning:
+      'පන්දු යැවීම නවත්වන්න. මෙම සැසිය දිගටම කරගෙන නොයන්න. කරුණාකර සුදුසුකම් ලත් ක්‍රීඩා වෛද්‍යවරයෙකු හෝ භෞත චිකිත්සකවරයෙකු හමුවන්න.',
+    weeklySummaryTitle: 'සතිපතා කාර්යභාර සාරාංශය',
+    totalBallsBowled: 'මුළු පන්දු සංඛ්‍යාව',
+    bowlingDays: 'පන්දු යැවූ දින',
+    consecutiveDays: 'අඛණ්ඩ දින',
+    dailyBalls: 'අද පන්දු සංඛ්‍යාව',
+    suggestedMaxToday: 'අද සඳහා අමතර පන්දු උපරිම සීමාව',
+    syncSavedLocally: 'දේශීයව සුරැකුණි',
+    syncWaiting: 'සමමුහුර්ත වීමට බලා සිටී',
+    syncSynchronized: 'සමමුහුර්ත විය',
+    syncFailed: 'සමමුහුර්ත වීම අසාර්ථකයි',
+  },
+  ta: {
+    appTagline: 'ஒவ்வொரு ஓவரையும் பாதுகாப்போம், ஒவ்வொரு வேகப்பந்து வீச்சாளரையும் காப்போம்',
+    demoBanner: 'மாதிரி முறைமை — தனிமைப்படுத்தப்பட்ட மாதிரி தரவு. உண்மையான பயனர் தரவுடன் கலக்காது.',
+    offlineBanner: 'ஆஃப்லைன் முறைமை — தரவு உள்ளூரில் சேமிக்கப்பட்டது. இணைப்பு கிடைத்ததும் ஒத்திசைக்கப்படும்.',
+    navPassport: 'பந்துவீச்சு கடவுச்சீட்டு',
+    navCheckIn: 'வலி மற்றும் சோர்வு சரிபார்ப்பு',
+    navLogSession: 'பயிற்சியை பதிவு செய்',
+    navSquad: 'அணி கட்டுப்பாட்டு பலகை',
+    navActionCheck: 'PhoneCam செயல்பாடு சரிபார்ப்பு',
+    navReports: 'அறிக்கைகள் மற்றும் எச்சரிக்கைகள்',
+    navOrgAdmin: 'நிறுவன நிர்வாகம்',
+    navPlatformAdmin: 'தள நிர்வாகம்',
+    readinessGreen: 'பச்சை — பந்துவீசத் தயார்',
+    readinessAmber: 'மஞ்சள் — எச்சரிக்கை / கண்காணிப்பு',
+    readinessRed: 'சிவப்பு — நிறுத்து / ஓய்வு தேவை',
+    stopBowlingWarning:
+      'பந்துவீசுவதை நிறுத்துங்கள். இந்தப் பயிற்சியைத் தொடர வேண்டாம். தகுதிவாய்ந்த விளையாட்டு மருத்துவர் அல்லது இயன்முறை மருத்துவரை அணுகவும்.',
+    weeklySummaryTitle: 'வாராந்திர பணிச்சுமை சுருக்கம்',
+    totalBallsBowled: 'மொத்த பந்துகள்',
+    bowlingDays: 'பந்துவீசிய நாட்கள்',
+    consecutiveDays: 'தொடர்ச்சியான நாட்கள்',
+    dailyBalls: 'இன்றைய பந்துகள்',
+    suggestedMaxToday: 'இன்று அனுமதிக்கப்படும் கூடுதல் பந்துகள்',
+    syncSavedLocally: 'உள்ளூரில் சேமிக்கப்பட்டது',
+    syncWaiting: 'ஒத்திசைக்க காத்திருக்கிறது',
+    syncSynchronized: 'ஒத்திசைக்கப்பட்டது',
+    syncFailed: 'ஒத்திசைவு தோல்வி',
+  },
+} as const;
+
+export type TranslationKey = keyof typeof dict.en;
+
+export function t(lang: LanguageCode, key: TranslationKey): string {
+  return dict[lang]?.[key] ?? dict.en[key];
+}
