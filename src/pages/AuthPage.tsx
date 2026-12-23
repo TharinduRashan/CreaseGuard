@@ -45,22 +45,22 @@ export const AuthPage: React.FC = () => {
   };
 
   const roleIcons: Record<UserRole, React.ReactNode> = {
-    bowler: <UserCheck className="h-4 w-4 text-cyan-600" />,
-    parent: <HeartHandshake className="h-4 w-4 text-emerald-600" />,
-    coach: <Users className="h-4 w-4 text-indigo-600" />,
-    org_admin: <Building2 className="h-4 w-4 text-amber-600" />,
-    platform_admin: <ShieldAlert className="h-4 w-4 text-rose-600" />,
+    bowler: <UserCheck className="h-4 w-4 text-[#007AFF]" />,
+    parent: <HeartHandshake className="h-4 w-4 text-[#34C759]" />,
+    coach: <Users className="h-4 w-4 text-[#5856D6]" />,
+    org_admin: <Building2 className="h-4 w-4 text-[#FF9500]" />,
+    platform_admin: <ShieldAlert className="h-4 w-4 text-[#FF3B30]" />,
   };
 
   return (
-    <div className="min-h-screen bg-[#0B132B] flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-3xl space-y-6">
+    <div className="min-h-screen bg-[#F5F5F7] flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-3xl space-y-6 animate-ios-in">
         <div className="text-center space-y-2">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-400">
-            <Shield className="h-8 w-8" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#007AFF] text-white shadow-md">
+            <Shield className="h-7 w-7" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-white">CreaseGuard</h1>
-          <p className="text-sm text-cyan-200">
+          <h1 className="text-3xl font-bold tracking-tight text-[#1D1D1F]">CreaseGuard</h1>
+          <p className="text-sm text-[#6E6E73]">
             Protect Every Spell, Preserve Every Fast Bowler
           </p>
         </div>
@@ -68,12 +68,12 @@ export const AuthPage: React.FC = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <CardTitle>Sign In or Launch Competition Demo</CardTitle>
-            <div className="flex rounded-lg bg-slate-100 p-1 text-xs font-medium">
+            <div className="flex rounded-xl bg-[#F5F5F7] p-1 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setTab('demo')}
-                className={`rounded-md px-3 py-1.5 ${
-                  tab === 'demo' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                className={`rounded-lg px-3 py-1.5 transition-all ${
+                  tab === 'demo' ? 'bg-white text-[#1D1D1F] shadow-xs' : 'text-[#6E6E73]'
                 }`}
               >
                 Demo Mode
@@ -81,8 +81,8 @@ export const AuthPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setTab('supabase')}
-                className={`rounded-md px-3 py-1.5 ${
-                  tab === 'supabase' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                className={`rounded-lg px-3 py-1.5 transition-all ${
+                  tab === 'supabase' ? 'bg-white text-[#1D1D1F] shadow-xs' : 'text-[#6E6E73]'
                 }`}
               >
                 Supabase Auth
@@ -93,7 +93,7 @@ export const AuthPage: React.FC = () => {
           <CardContent>
             {tab === 'demo' ? (
               <div className="space-y-4">
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-[#6E6E73]">
                   Select a demonstration account below. Demo data is strictly isolated from live
                   Supabase records and demonstrates cross-organisation workload tracking, U18
                   parental co-approval, and safety alerts.
@@ -104,16 +104,16 @@ export const AuthPage: React.FC = () => {
                       key={p.id}
                       type="button"
                       onClick={() => handleDemoSelect(p.id)}
-                      className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-left hover:border-cyan-500 hover:bg-cyan-50/40 transition-colors"
+                      className="flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-[#F5F5F7]/60 p-3.5 text-left transition-all active:scale-[0.98] hover:border-[#007AFF]/40 hover:bg-[#007AFF]/[0.04]"
                     >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white shadow-2xs">
                         {roleIcons[p.role]}
                       </div>
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-slate-900">
+                        <div className="truncate text-sm font-semibold text-[#1D1D1F]">
                           {p.fullName}
                         </div>
-                        <div className="text-xs capitalize text-slate-500">
+                        <div className="text-xs capitalize text-[#6E6E73]">
                           {p.role.replace('_', ' ')}
                         </div>
                       </div>
@@ -124,26 +124,26 @@ export const AuthPage: React.FC = () => {
             ) : (
               <form onSubmit={handleSupabaseSubmit} className="space-y-4 max-w-md mx-auto">
                 {!supabaseConfigured && (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                  <div className="rounded-xl border border-[#FF9500]/30 bg-[#FF9500]/10 p-3 text-xs text-[#B25E00]">
                     Supabase credentials are not configured in <code>.env</code>. Set{' '}
                     <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to
                     connect to a live Supabase project, or use Demo Mode.
                   </div>
                 )}
                 {error && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  <div className="rounded-xl border border-[#FF3B30]/30 bg-[#FF3B30]/10 p-3 text-xs text-[#C92117]">
                     {error}
                   </div>
                 )}
                 {info && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">
+                  <div className="rounded-xl border border-[#34C759]/30 bg-[#34C759]/10 p-3 text-xs text-[#1B7A34]">
                     {info}
                   </div>
                 )}
                 {isSignUp && (
                   <>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">
                         Full Name
                       </label>
                       <input
@@ -151,15 +151,15 @@ export const AuthPage: React.FC = () => {
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#007AFF] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Role</label>
+                      <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">Role</label>
                       <select
                         value={role}
                         onChange={(e) => setRole(e.target.value as UserRole)}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#007AFF] focus:outline-none"
                       >
                         <option value="bowler">Bowler</option>
                         <option value="parent">Parent / Guardian</option>
@@ -170,30 +170,30 @@ export const AuthPage: React.FC = () => {
                   </>
                 )}
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
+                  <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">Email</label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#007AFF] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Password</label>
+                  <label className="block text-xs font-semibold text-[#1D1D1F] mb-1">Password</label>
                   <input
                     type="password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3.5 py-2.5 text-sm focus:bg-white focus:border-[#007AFF] focus:outline-none"
                   />
                 </div>
                 <div className="flex items-center justify-between pt-2">
                   <button
                     type="button"
                     onClick={() => setIsSignUp((v) => !v)}
-                    className="text-xs font-medium text-cyan-700 hover:underline"
+                    className="text-xs font-semibold text-[#007AFF] hover:underline"
                   >
                     {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
                   </button>

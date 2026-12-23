@@ -94,9 +94,9 @@ export const SquadDashboardPage: React.FC = () => {
   }));
 
   const readinessDistData = [
-    { name: 'Green', value: counts.green, color: '#10B981' },
-    { name: 'Amber', value: counts.amber, color: '#F59E0B' },
-    { name: 'Red', value: counts.red, color: '#EF4444' },
+    { name: 'Green', value: counts.green, color: '#34C759' },
+    { name: 'Amber', value: counts.amber, color: '#FF9500' },
+    { name: 'Red', value: counts.red, color: '#FF3B30' },
   ].filter((d) => d.value > 0);
 
   return (
@@ -161,8 +161,8 @@ export const SquadDashboardPage: React.FC = () => {
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
-                <Bar dataKey="weeklyBalls" name="7d Balls" fill="#0B132B" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="dailyBalls" name="Today" fill="#06B6D4" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="weeklyBalls" name="7d Balls" fill="#1D1D1F" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="dailyBalls" name="Today" fill="#007AFF" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

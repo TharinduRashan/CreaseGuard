@@ -409,55 +409,63 @@ export const PassportPage: React.FC = () => {
 
           {/* Top Passport Summary Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Identity & QR Card (iOS Wallet / Health style) */}
-            <Card className="lg:col-span-1 bg-gradient-to-br from-[#0B132B] via-[#111C3A] to-[#0E2446] text-white border-slate-800 shadow-lg">
+            {/* Identity & QR Card (Apple Health / White Mode Card) */}
+            <Card className="lg:col-span-1 bg-white border-black/[0.06]">
               <CardContent className="space-y-4">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="inline-block rounded-full bg-cyan-500/20 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">
+                    <span className="inline-block rounded-full bg-[#007AFF]/10 px-2.5 py-0.5 text-xs font-semibold text-[#007AFF]">
                       {workload.ageGroup} • {calculateAge(activePassport.dateOfBirth)} yrs
                       {isUnder18(activePassport.dateOfBirth) ? ' (U18 Protected)' : ''}
                     </span>
-                    <h2 className="mt-2 text-xl font-bold">{activePassport.fullName}</h2>
-                    <p className="text-xs text-slate-300">
+                    <h2 className="mt-2 text-xl font-bold tracking-tight text-[#1D1D1F]">
+                      {activePassport.fullName}
+                    </h2>
+                    <p className="text-xs text-[#6E6E73]">
                       {activePassport.bowlingStyle} • {activePassport.battingStyle}
                     </p>
                   </div>
                   <ReadinessPill status={workload.readinessStatus} />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 rounded-lg bg-white/5 p-3 text-xs">
+                <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#F5F5F7] p-3.5 text-xs">
                   <div>
-                    <div className="text-slate-400">Passport ID</div>
-                    <div className="font-mono font-semibold">{activePassport.passportCode}</div>
+                    <div className="text-[#6E6E73]">Passport ID</div>
+                    <div className="font-mono font-semibold text-[#1D1D1F]">
+                      {activePassport.passportCode}
+                    </div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Guideline Pack</div>
-                    <div className="font-semibold">{activePassport.guidelinePackCode}</div>
+                    <div className="text-[#6E6E73]">Guideline Pack</div>
+                    <div className="font-semibold text-[#1D1D1F]">
+                      {activePassport.guidelinePackCode}
+                    </div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Emergency Contact</div>
-                    <div className="font-medium truncate">
+                    <div className="text-[#6E6E73]">Emergency Contact</div>
+                    <div className="font-medium truncate text-[#1D1D1F]">
                       {activePassport.emergencyContactName ?? 'Not set'}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-400">Emergency Phone</div>
-                    <div className="font-medium">
+                    <div className="text-[#6E6E73]">Emergency Phone</div>
+                    <div className="font-medium text-[#1D1D1F]">
                       {activePassport.emergencyContactPhone ?? '—'}
                     </div>
                   </div>
                 </div>
 
                 {/* Player-Owned QR Code */}
-                <div className="flex items-center gap-4 rounded-xl bg-white p-3 text-slate-900">
-                  <QRCodeSVG value={activePassport.qrToken} size={76} />
+                <div className="flex items-center gap-4 rounded-2xl border border-black/[0.06] bg-[#F5F5F7]/70 p-3.5 text-[#1D1D1F]">
+                  <div className="rounded-xl bg-white p-1.5 shadow-2xs">
+                    <QRCodeSVG value={activePassport.qrToken} size={72} />
+                  </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-900">Coach Sharing QR</div>
-                    <div className="text-[11px] text-slate-600">
+                    <div className="text-xs font-bold text-[#1D1D1F]">Coach Sharing QR</div>
+                    <div className="text-[11px] text-[#6E6E73]">
                       Coaches scan to request access. Approval required.
                     </div>
-                    <div className="mt-1 truncate font-mono text-[10px] text-cyan-700">
+                    <div className="mt-1 truncate font-mono text-[10px] font-semibold text-[#007AFF]">
                       {activePassport.qrToken}
                     </div>
                   </div>
@@ -541,7 +549,7 @@ export const PassportPage: React.FC = () => {
                       <XAxis dataKey="weekLabel" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} />
                       <Tooltip />
-                      <Bar dataKey="totalBalls" name="Balls Bowled" fill="#06B6D4" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="totalBalls" name="Balls Bowled" fill="#007AFF" radius={[8, 8, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

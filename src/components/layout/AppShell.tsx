@@ -63,56 +63,56 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       to: '/',
       label: t(language, 'navPassport'),
       shortLabel: 'Passport',
-      icon: <UserCheck className="h-5 w-5" />,
+      icon: <UserCheck className="h-[18px] w-[18px]" />,
       roles: ['bowler', 'parent', 'coach', 'org_admin', 'platform_admin'],
     },
     {
       to: '/check-in',
       label: t(language, 'navCheckIn'),
       shortLabel: 'Check-In',
-      icon: <HeartPulse className="h-5 w-5" />,
+      icon: <HeartPulse className="h-[18px] w-[18px]" />,
       roles: ['bowler', 'parent', 'coach'],
     },
     {
       to: '/log-session',
       label: t(language, 'navLogSession'),
       shortLabel: 'Log',
-      icon: <ClipboardPlus className="h-5 w-5" />,
+      icon: <ClipboardPlus className="h-[18px] w-[18px]" />,
       roles: ['bowler', 'coach'],
     },
     {
       to: '/squad',
       label: t(language, 'navSquad'),
       shortLabel: 'Squad',
-      icon: <Users className="h-5 w-5" />,
+      icon: <Users className="h-[18px] w-[18px]" />,
       roles: ['coach', 'org_admin', 'platform_admin'],
     },
     {
       to: '/action-check',
       label: t(language, 'navActionCheck'),
       shortLabel: 'Action',
-      icon: <Camera className="h-5 w-5" />,
+      icon: <Camera className="h-[18px] w-[18px]" />,
       roles: ['bowler', 'coach'],
     },
     {
       to: '/reports',
       label: t(language, 'navReports'),
       shortLabel: 'Reports',
-      icon: <FileBarChart2 className="h-5 w-5" />,
+      icon: <FileBarChart2 className="h-[18px] w-[18px]" />,
       roles: ['bowler', 'parent', 'coach', 'org_admin', 'platform_admin'],
     },
     {
       to: '/org-admin',
       label: t(language, 'navOrgAdmin'),
       shortLabel: 'Org',
-      icon: <Building2 className="h-5 w-5" />,
+      icon: <Building2 className="h-[18px] w-[18px]" />,
       roles: ['org_admin', 'platform_admin'],
     },
     {
       to: '/platform-admin',
       label: t(language, 'navPlatformAdmin'),
       shortLabel: 'Admin',
-      icon: <ShieldAlert className="h-5 w-5" />,
+      icon: <ShieldAlert className="h-[18px] w-[18px]" />,
       roles: ['platform_admin'],
     },
   ];
@@ -121,7 +121,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     currentUser ? item.roles.includes(currentUser.role) : false
   );
 
-  // Up to 5 primary tabs for the iOS bottom tab bar
   const bottomTabs = visibleNav.slice(0, 5);
 
   const handleSignOut = async () => {
@@ -134,16 +133,16 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] lg:flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0B132B] text-slate-100 border-r border-slate-800/80">
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-slate-800/80">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-500/15 border border-cyan-400/30 text-cyan-400 shadow-inner">
+    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] lg:flex">
+      {/* Apple White Mode Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 bg-white/90 backdrop-blur-xl border-r border-black/[0.08]">
+        <div className="flex items-center gap-3 px-5 py-5 border-b border-black/[0.06]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#007AFF] text-white shadow-sm">
             <Shield className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-base font-bold tracking-tight text-white">CreaseGuard</div>
-            <div className="text-[11px] text-cyan-300/80">Bowling Passport</div>
+            <div className="text-[15px] font-bold tracking-tight text-[#1D1D1F]">CreaseGuard</div>
+            <div className="text-[11px] font-medium text-[#6E6E73]">Bowling Passport</div>
           </div>
         </div>
 
@@ -155,17 +154,17 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               end={item.to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150 active:scale-[0.98]',
+                  'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98]',
                   isActive
-                    ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shadow-sm'
-                    : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    ? 'bg-[#007AFF] text-white shadow-sm'
+                    : 'text-[#1D1D1F]/80 hover:bg-[#F5F5F7] hover:text-[#1D1D1F]'
                 )
               }
             >
               {item.icon}
               <span>{item.label}</span>
               {item.to === '/reports' && unreadNotifications > 0 && (
-                <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="ml-auto rounded-full bg-[#FF3B30] px-2 py-0.5 text-[10px] font-bold text-white">
                   {unreadNotifications}
                 </span>
               )}
@@ -175,15 +174,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         {/* Demo Quick Role Switcher */}
         {mode === 'demo' && (
-          <div className="border-t border-slate-800 p-4 space-y-2 bg-[#080E20]">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
+          <div className="border-t border-black/[0.06] p-4 space-y-2 bg-[#F5F5F7]/70">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6E6E73]">
               Demo Account Switcher
             </div>
             <select
               aria-label="Switch Demo Account"
               value={currentUser?.id ?? ''}
               onChange={(e) => switchDemoUser(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+              className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-medium text-[#1D1D1F] shadow-2xs focus:border-[#007AFF] focus:outline-none"
             >
               {allProfiles.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -194,19 +193,19 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         )}
 
-        <div className="border-t border-slate-800 p-4 flex items-center justify-between">
+        <div className="border-t border-black/[0.06] p-4 flex items-center justify-between bg-white">
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-white">
+            <div className="truncate text-sm font-semibold text-[#1D1D1F]">
               {currentUser?.fullName ?? 'Guest'}
             </div>
-            <div className="text-xs capitalize text-slate-400">
+            <div className="text-xs capitalize text-[#6E6E73]">
               {currentUser?.role.replace('_', ' ')}
             </div>
           </div>
           <button
             type="button"
             onClick={handleSignOut}
-            className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
+            className="rounded-xl p-2 text-[#6E6E73] transition-colors hover:bg-[#F5F5F7] hover:text-[#1D1D1F] active:scale-95"
             title="Sign out"
           >
             <LogOut className="h-4 w-4" />
@@ -216,15 +215,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-68 flex flex-col min-h-screen">
-        {/* iOS Frosted Glass Header */}
-        <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75">
+        {/* Apple Frosted White Header */}
+        <header className="sticky top-0 z-30 border-b border-black/[0.07] bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/75">
           {mode === 'demo' && (
-            <div className="bg-[#111C3A] px-4 py-1.5 text-center text-[11px] font-medium text-cyan-200">
+            <div className="bg-[#F5F5F7] border-b border-black/[0.06] px-4 py-1.5 text-center text-[11px] font-medium text-[#6E6E73]">
               {t(language, 'demoBanner')}
             </div>
           )}
           {!isOnline && (
-            <div className="bg-amber-500 px-4 py-1.5 text-center text-xs font-semibold text-slate-950 flex items-center justify-center gap-2">
+            <div className="bg-[#FF9500] px-4 py-1.5 text-center text-xs font-semibold text-white flex items-center justify-center gap-2">
               <WifiOff className="h-3.5 w-3.5" />
               {t(language, 'offlineBanner')}
             </div>
@@ -235,24 +234,24 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 active:scale-95 lg:hidden"
+                className="rounded-xl p-2 text-[#1D1D1F] hover:bg-[#F5F5F7] active:scale-95 lg:hidden"
                 aria-label="Toggle menu"
               >
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
               <div className="flex items-center gap-2 lg:hidden">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B132B] text-cyan-400">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#007AFF] text-white">
                   <Activity className="h-4 w-4" />
                 </div>
-                <span className="font-bold tracking-tight text-slate-900">CreaseGuard</span>
+                <span className="font-bold tracking-tight text-[#1D1D1F]">CreaseGuard</span>
               </div>
-              <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
+              <div className="hidden sm:flex items-center gap-2 text-xs">
                 <span
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold',
                     isOnline
-                      ? 'bg-emerald-500/10 text-emerald-700'
-                      : 'bg-amber-500/15 text-amber-800'
+                      ? 'bg-[#34C759]/12 text-[#1B7A34]'
+                      : 'bg-[#FF9500]/15 text-[#B25E00]'
                   )}
                 >
                   {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
@@ -269,13 +268,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 onSync={() => void syncOfflineQueue()}
               />
 
-              <div className="flex items-center gap-1 rounded-full border border-slate-200/80 bg-white/90 px-2.5 py-1.5">
-                <Globe className="h-3.5 w-3.5 text-slate-500" />
+              <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white px-2.5 py-1.5">
+                <Globe className="h-3.5 w-3.5 text-[#6E6E73]" />
                 <select
                   aria-label="Language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-                  className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none"
+                  className="bg-transparent text-xs font-semibold text-[#1D1D1F] focus:outline-none"
                 >
                   {(Object.keys(LANGUAGE_LABELS) as LanguageCode[]).map((code) => (
                     <option key={code} value={code}>
@@ -288,12 +287,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <button
                 type="button"
                 onClick={() => navigate('/reports')}
-                className="relative rounded-full p-2 text-slate-600 transition-colors hover:bg-slate-100 active:scale-95"
+                className="relative rounded-full p-2 text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] active:scale-95"
                 aria-label="Notifications"
               >
                 <Bell className="h-4 w-4" />
                 {unreadNotifications > 0 && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#FF3B30] ring-2 ring-white" />
                 )}
               </button>
             </div>
@@ -301,7 +300,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
           {/* Mobile Sheet / Drawer */}
           {mobileMenuOpen && (
-            <div className="border-t border-slate-200 bg-[#0B132B] px-4 py-4 text-slate-100 lg:hidden space-y-3 animate-ios-in">
+            <div className="border-t border-black/[0.06] bg-white px-4 py-4 text-[#1D1D1F] lg:hidden space-y-3 animate-ios-in">
               {mode === 'demo' && (
                 <select
                   aria-label="Switch Demo Account Mobile"
@@ -310,7 +309,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     switchDemoUser(e.target.value);
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-white"
+                  className="w-full rounded-xl border border-black/10 bg-[#F5F5F7] px-3 py-2.5 text-xs font-medium text-[#1D1D1F]"
                 >
                   {allProfiles.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -328,8 +327,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium',
-                        isActive ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-300'
+                        'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold',
+                        isActive ? 'bg-[#007AFF] text-white' : 'text-[#1D1D1F] hover:bg-[#F5F5F7]'
                       )
                     }
                   >
@@ -340,7 +339,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <button
                   type="button"
                   onClick={() => void handleSignOut()}
-                  className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-rose-300 hover:bg-white/5"
+                  className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#FF3B30] hover:bg-[#FF3B30]/5"
                 >
                   <LogOut className="h-5 w-5" />
                   <span>Sign Out</span>
@@ -354,10 +353,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           {children}
         </main>
 
-        {/* Native iOS Fixed Bottom Tab Bar (Mobile / Tablet) */}
+        {/* Native iOS White Mode Bottom Tab Bar */}
         <nav
           aria-label="Mobile Bottom Navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200/80 bg-white/85 backdrop-blur-xl supports-[backdrop-filter]:bg-white/80 pb-[env(safe-area-inset-bottom)]"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-black/[0.08] bg-white/85 backdrop-blur-xl supports-[backdrop-filter]:bg-white/80 pb-[env(safe-area-inset-bottom)]"
         >
           <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
             {bottomTabs.map((tab) => (
@@ -368,14 +367,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 className={({ isActive }) =>
                   cn(
                     'flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform active:scale-90',
-                    isActive ? 'text-cyan-600' : 'text-slate-500'
+                    isActive ? 'text-[#007AFF]' : 'text-[#8E8E93]'
                   )
                 }
               >
                 <div className="relative">
                   {tab.icon}
                   {tab.to === '/reports' && unreadNotifications > 0 && (
-                    <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
+                    <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-[#FF3B30] ring-2 ring-white" />
                   )}
                 </div>
                 <span className="truncate max-w-[64px]">{tab.shortLabel}</span>
