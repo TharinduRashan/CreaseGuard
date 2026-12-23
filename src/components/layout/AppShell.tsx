@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -6,6 +6,7 @@ import {
   Building2,
   Camera,
   ClipboardPlus,
+  Download,
   FileBarChart2,
   Globe,
   HeartPulse,
@@ -45,6 +46,27 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   } = useAppData();
 
   const navigate = useNavigate();
+  const [installPrompt, setInstallPrompt] = useState<
+    (Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }) | null
+  >(null);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(
+        e as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+      );
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
 
   const pendingSyncCount = offlineQueue.filter((i) => i.status !== 'synchronized').length;
   const unreadNotifications = notifications.filter(
@@ -218,6 +240,16 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {installPrompt && (
+                <button
+                  type="button"
+                  onClick={() => void handleInstallClick()}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#16A34A] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-xs active:scale-95"
+                >
+                  <Download className="h-3 w-3" />
+                  <span>Install</span>
+                </button>
+              )}
               <SyncNowButton
                 pendingCount={pendingSyncCount}
                 isSyncing={isSyncing}
