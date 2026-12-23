@@ -24,7 +24,7 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   children,
   ...props
 }) => (
-  <div className={cn('border-b border-black/[0.06] px-5 py-4', className)} {...props}>
+  <div className={cn('border-b border-black/[0.06] px-4 py-3.5 sm:px-5 sm:py-4', className)} {...props}>
     {children}
   </div>
 );
@@ -44,7 +44,7 @@ export const CardContent: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   children,
   ...props
 }) => (
-  <div className={cn('p-5', className)} {...props}>
+  <div className={cn('p-4 sm:p-5', className)} {...props}>
     {children}
   </div>
 );
