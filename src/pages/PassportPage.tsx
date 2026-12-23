@@ -34,6 +34,7 @@ import {
 
 export const PassportPage: React.FC = () => {
   const {
+    mode,
     language,
     currentUser,
     authorizedPassports,
@@ -43,7 +44,9 @@ export const PassportPage: React.FC = () => {
     sessions,
     alerts,
     auditLogs,
+    guidelinePacks,
     getPlayerWorkload,
+    createMyPassport,
     requestCoachAccessByQr,
     respondToAccessRequest,
     revokeConsent,
@@ -57,6 +60,15 @@ export const PassportPage: React.FC = () => {
   const [qrNotes, setQrNotes] = useState('');
   const [qrMessage, setQrMessage] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
+
+  // Onboarding state for new live Supabase bowlers
+  const [dob, setDob] = useState('2010-05-14');
+  const [battingStyle, setBattingStyle] = useState('Right-hand bat');
+  const [bowlingStyle, setBowlingStyle] = useState('Right-arm fast');
+  const [bowlingArm, setBowlingArm] = useState<'right' | 'left'>('right');
+  const [packCode, setPackCode] = useState('ECB_JUNIOR');
+  const [emergencyName, setEmergencyName] = useState('');
+  const [emergencyPhone, setEmergencyPhone] = useState('');
 
   const activePassport = useMemo(() => {
     if (authorizedPassports.length === 0) return null;
@@ -120,9 +132,9 @@ export const PassportPage: React.FC = () => {
     return organisations.filter((o) => orgIds.has(o.id));
   }, [activePassport, playerConsents, organisations]);
 
-  const handleQrSubmit = (e: React.FormEvent) => {
+  const handleQrSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = requestCoachAccessByQr({
+    const res = await requestCoachAccessByQr({
       qrToken: qrInput,
       organisationId: qrOrgId,
       requestedView: true,
@@ -134,6 +146,21 @@ export const PassportPage: React.FC = () => {
       setQrInput('');
       setQrNotes('');
     }
+  };
+
+  const handleCreatePassport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await createMyPassport({
+      dateOfBirth: dob,
+      battingStyle,
+      bowlingStyle,
+      bowlingArm,
+      primaryOrganisationId: organisations[0]?.id,
+      emergencyContactName: emergencyName || undefined,
+      emergencyContactPhone: emergencyPhone || undefined,
+      guidelinePackCode: packCode,
+    });
+    setActionMsg(res.message);
   };
 
   return (
@@ -198,12 +225,11 @@ export const PassportPage: React.FC = () => {
                     size="sm"
                     variant="secondary"
                     onClick={() => {
-                      const res = respondToAccessRequest(
+                      void respondToAccessRequest(
                         req.id,
                         currentUser?.role === 'parent' ? 'parent' : 'player',
                         true
-                      );
-                      setActionMsg(res.message);
+                      ).then((res) => setActionMsg(res.message));
                     }}
                   >
                     <Check className="h-3.5 w-3.5" />
@@ -213,12 +239,11 @@ export const PassportPage: React.FC = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      const res = respondToAccessRequest(
+                      void respondToAccessRequest(
                         req.id,
                         currentUser?.role === 'parent' ? 'parent' : 'player',
                         false
-                      );
-                      setActionMsg(res.message);
+                      ).then((res) => setActionMsg(res.message));
                     }}
                   >
                     <X className="h-3.5 w-3.5" />
@@ -273,12 +298,99 @@ export const PassportPage: React.FC = () => {
       )}
 
       {!activePassport || !workload ? (
-        <Card>
-          <CardContent className="py-12 text-center text-sm text-slate-600">
-            No authorised player passports available for your account yet. Request access by
-            scanning a player’s Bowling Passport QR code.
-          </CardContent>
-        </Card>
+        mode === 'supabase' && currentUser?.role === 'bowler' ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Create Your Player-Owned Bowling Passport</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleCreatePassport} className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Date of Birth</label>
+                  <input
+                    type="date"
+                    required
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Guideline Pack</label>
+                  <select
+                    value={packCode}
+                    onChange={(e) => setPackCode(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  >
+                    {guidelinePacks.map((gp) => (
+                      <option key={gp.code} value={gp.code}>
+                        {gp.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Bowling Style</label>
+                  <input
+                    type="text"
+                    required
+                    value={bowlingStyle}
+                    onChange={(e) => setBowlingStyle(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Bowling Arm</label>
+                  <select
+                    value={bowlingArm}
+                    onChange={(e) => setBowlingArm(e.target.value as 'right' | 'left')}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  >
+                    <option value="right">Right</option>
+                    <option value="left">Left</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Batting Style</label>
+                  <input
+                    type="text"
+                    value={battingStyle}
+                    onChange={(e) => setBattingStyle(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Emergency Contact Name</label>
+                  <input
+                    type="text"
+                    value={emergencyName}
+                    onChange={(e) => setEmergencyName(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Emergency Contact Phone</label>
+                  <input
+                    type="text"
+                    value={emergencyPhone}
+                    onChange={(e) => setEmergencyPhone(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Button type="submit">Create My Bowling Passport</Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="py-12 text-center text-sm text-slate-600">
+              No authorised player passports available for your account yet. Request access by
+              scanning a player’s Bowling Passport QR code.
+            </CardContent>
+          </Card>
+        )
       ) : (
         <>
           {/* Critical Medical Red Flag Banner */}
@@ -515,8 +627,9 @@ export const PassportPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => {
-                              const res = acknowledgeAlert(al.id);
-                              setActionMsg(res.message);
+                              void acknowledgeAlert(al.id).then((res) =>
+                                setActionMsg(res.message)
+                              );
                             }}
                             className="rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 border border-slate-300"
                           >
