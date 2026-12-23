@@ -131,7 +131,7 @@ export const LogSessionPage: React.FC = () => {
                 >
                   {authorizedPassports.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.fullName} ({p.passportCode})
+                      {p.fullName}
                     </option>
                   ))}
                 </select>
