@@ -183,10 +183,11 @@ export const ActionCheckPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{t(language, 'navActionCheck')}</h1>
-          <p className="text-sm text-slate-600">
-            On-device MediaPipe Pose Landmarker for coaching review (2D estimate — not a medical
-            3D diagnosis).
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D1D1F]">
+            {t(language, 'navActionCheck')}
+          </h1>
+          <p className="text-sm text-[#6E6E73]">
+            On-device 2D coaching review (not a medical diagnosis).
           </p>
         </div>
 
@@ -205,21 +206,17 @@ export const ActionCheckPage: React.FC = () => {
         )}
       </div>
 
-      {/* Privacy & Accuracy Notice */}
-      <div className="rounded-xl border border-cyan-200 bg-cyan-50/60 p-3.5 text-xs text-cyan-950 flex items-start gap-2.5">
-        <Shield className="h-4 w-4 shrink-0 text-cyan-700 mt-0.5" />
-        <div>
-          <strong>On-Device Privacy:</strong> Videos are processed locally in your browser via
-          MediaPipe and are never uploaded or stored by default. Single-camera 2D angles are
-          coaching estimates only.
-        </div>
+      {/* Privacy Notice */}
+      <div className="rounded-2xl border border-[#16A34A]/20 bg-[#16A34A]/[0.06] px-4 py-3 text-xs font-medium text-[#15803D] flex items-center gap-2">
+        <Shield className="h-4 w-4 shrink-0" />
+        <span>On-device only — video never leaves your phone.</span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2">
-              <Camera className="h-5 w-5 text-cyan-600" />
+              <Camera className="h-5 w-5 text-[#16A34A]" />
               Side-On Video & Pose Skeleton Overlay
             </CardTitle>
             <span className="text-xs text-slate-500">
@@ -232,8 +229,8 @@ export const ActionCheckPage: React.FC = () => {
             </span>
           </CardHeader>
           <CardContent className="space-y-4">
-            <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-5 cursor-pointer hover:border-cyan-500">
-              <Upload className="h-6 w-6 text-cyan-600 mb-1" />
+            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/15 bg-[#F5F5F7] p-5 cursor-pointer hover:border-[#16A34A]">
+              <Upload className="h-6 w-6 text-[#16A34A] mb-1" />
               <span className="text-sm font-medium text-slate-800">
                 Upload or Record Side-On Bowling Video
               </span>
