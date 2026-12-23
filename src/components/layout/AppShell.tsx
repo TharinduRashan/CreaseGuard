@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Activity,
-  Bell,
   Building2,
   Camera,
   ClipboardPlus,
@@ -216,11 +215,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
           <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="flex items-center gap-2 lg:hidden min-w-0">
+              <div className="flex items-center gap-2 lg:hidden">
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#16A34A] text-white">
                   <Activity className="h-4 w-4" />
                 </div>
-                <span className="truncate font-bold tracking-tight text-[#1D1D1F] text-sm">
+                <span className="whitespace-nowrap font-bold tracking-tight text-[#1D1D1F] text-base">
                   CreaseGuard
                 </span>
               </div>
@@ -257,13 +256,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 onSync={() => void syncOfflineQueue()}
               />
 
-              <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white px-2 py-1.5">
+              <div className="flex items-center gap-1 rounded-full border border-black/10 bg-white px-2.5 py-1.5">
                 <Globe className="h-3.5 w-3.5 text-[#6E6E73]" />
                 <select
                   aria-label="Language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-                  className="bg-transparent text-[11px] sm:text-xs font-semibold text-[#1D1D1F] focus:outline-none"
+                  className="bg-transparent text-xs font-semibold text-[#1D1D1F] focus:outline-none"
                 >
                   {(Object.keys(LANGUAGE_LABELS) as LanguageCode[]).map((code) => (
                     <option key={code} value={code}>
@@ -272,18 +271,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   ))}
                 </select>
               </div>
-
-              <button
-                type="button"
-                onClick={() => navigate('/reports')}
-                className="relative rounded-full p-2 text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] active:scale-95"
-                aria-label="Notifications"
-              >
-                <Bell className="h-4 w-4" />
-                {unreadNotifications > 0 && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#FF3B30] ring-2 ring-white" />
-                )}
-              </button>
 
               <button
                 type="button"

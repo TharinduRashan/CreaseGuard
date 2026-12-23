@@ -169,15 +169,18 @@ export const SyncNowButton: React.FC<{
   isSyncing: boolean;
   isOnline: boolean;
   onSync: () => void;
-}> = ({ pendingCount, isSyncing, isOnline, onSync }) => (
-  <button
-    type="button"
-    onClick={onSync}
-    disabled={!isOnline || isSyncing || pendingCount === 0}
-    className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] transition-all active:scale-95 hover:bg-[#F5F5F7] disabled:opacity-45"
-    title={isOnline ? 'Sync pending offline records' : 'Offline — waiting for connectivity'}
-  >
-    <RefreshCw className={cn('h-3.5 w-3.5 text-[#16A34A]', isSyncing && 'animate-spin')} />
-    <span>{pendingCount > 0 ? `Sync (${pendingCount})` : 'Synced'}</span>
-  </button>
-);
+}> = ({ pendingCount, isSyncing, isOnline, onSync }) => {
+  if (pendingCount === 0 && !isSyncing) return null;
+  return (
+    <button
+      type="button"
+      onClick={onSync}
+      disabled={!isOnline || isSyncing}
+      className="inline-flex items-center gap-1.5 rounded-full border border-[#FF9500]/30 bg-[#FF9500]/10 px-3 py-1.5 text-xs font-semibold text-[#B25E00] transition-all active:scale-95 disabled:opacity-45"
+      title={isOnline ? 'Sync pending offline records' : 'Offline — waiting for connectivity'}
+    >
+      <RefreshCw className={cn('h-3.5 w-3.5 text-[#FF9500]', isSyncing && 'animate-spin')} />
+      <span>{isSyncing ? 'Syncing...' : `Sync (${pendingCount})`}</span>
+    </button>
+  );
+};
