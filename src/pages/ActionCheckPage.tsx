@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
-import { Camera, CheckCircle2, Info, Shield, Upload } from 'lucide-react';
+import { Camera, CheckCircle2, Info, Shield, Square, Upload, Video } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { t } from '@/i18n/translations';
 import { computePoseMetrics2D, type Point2D, type PoseMetrics2D } from '@/lib/pose-geometry';
@@ -36,8 +36,15 @@ export const ActionCheckPage: React.FC = () => {
   const [phaseSource, setPhaseSource] = useState<'estimated' | 'coach_confirmed'>('estimated');
   const [observations, setObservations] = useState('');
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const livePreviewRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const landmarkerRef = useRef<PoseLandmarker | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -73,9 +80,72 @@ export const ActionCheckPage: React.FC = () => {
     return () => {
       active = false;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+      }
     };
   }, []);
+
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+    setIsRecording(false);
+  };
+
+  const openPhoneCamera = async () => {
+    setCameraError(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Camera API is unavailable in this browser. Please use Upload Video.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+      requestAnimationFrame(() => {
+        if (livePreviewRef.current) {
+          livePreviewRef.current.srcObject = stream;
+        }
+      });
+    } catch (err) {
+      setCameraError(
+        err instanceof Error
+          ? `Camera access denied: ${err.message}`
+          : 'Could not access phone camera.'
+      );
+    }
+  };
+
+  const startRecording = () => {
+    if (!streamRef.current) return;
+    chunksRef.current = [];
+    const recorder = new MediaRecorder(streamRef.current);
+    recorder.ondataavailable = (ev) => {
+      if (ev.data.size > 0) chunksRef.current.push(ev.data);
+    };
+    recorder.onstop = () => {
+      const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'video/webm' });
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      setVideoUrl(URL.createObjectURL(blob));
+      setSavedMsg(null);
+      stopCameraStream();
+    };
+    recorderRef.current = recorder;
+    recorder.start();
+    setIsRecording(true);
+  };
+
+  const stopRecording = () => {
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop();
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -229,19 +299,67 @@ export const ActionCheckPage: React.FC = () => {
             </span>
           </CardHeader>
           <CardContent className="space-y-4">
-            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/15 bg-[#F5F5F7] p-5 cursor-pointer hover:border-[#16A34A]">
-              <Upload className="h-6 w-6 text-[#16A34A] mb-1" />
-              <span className="text-sm font-medium text-slate-800">
-                Upload or Record Side-On Bowling Video
-              </span>
-              <span className="text-xs text-slate-500">MP4 / WebM / MOV — stays on device</span>
-              <input
-                type="file"
-                accept="video/*"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/15 bg-[#F5F5F7] p-5 cursor-pointer hover:border-[#16A34A] transition-colors">
+                <Upload className="h-6 w-6 text-[#16A34A] mb-1.5" />
+                <span className="text-sm font-semibold text-[#1D1D1F]">
+                  Upload Bowling Video
+                </span>
+                <span className="text-xs text-[#6E6E73]">Gallery / Files (MP4, MOV)</span>
+                <input
+                  type="file"
+                  accept="video/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => void openPhoneCamera()}
+                className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#16A34A]/40 bg-[#16A34A]/[0.05] p-5 cursor-pointer hover:border-[#16A34A] transition-all active:scale-[0.98]"
+              >
+                <Video className="h-6 w-6 text-[#16A34A] mb-1.5" />
+                <span className="text-sm font-semibold text-[#1D1D1F]">
+                  Record with PhoneCam
+                </span>
+                <span className="text-xs text-[#6E6E73]">In-app side-on camera</span>
+              </button>
+            </div>
+
+            {cameraError && (
+              <div className="rounded-xl border border-[#FF3B30]/30 bg-[#FF3B30]/10 p-3 text-xs text-[#C92117]">
+                {cameraError}
+              </div>
+            )}
+
+            {cameraOpen && (
+              <div className="space-y-3 rounded-2xl border border-black/10 bg-black p-3">
+                <video
+                  ref={livePreviewRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full max-h-80 rounded-xl object-contain"
+                />
+                <div className="flex items-center justify-center gap-3">
+                  {!isRecording ? (
+                    <Button type="button" onClick={startRecording}>
+                      <Camera className="h-4 w-4" />
+                      Start Recording
+                    </Button>
+                  ) : (
+                    <Button type="button" variant="danger" onClick={stopRecording}>
+                      <Square className="h-4 w-4" />
+                      Stop &amp; Analyze
+                    </Button>
+                  )}
+                  <Button type="button" variant="outline" onClick={stopCameraStream}>
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            )}
 
             {videoUrl && (
               <div className="space-y-3">
