@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   Building2,
   Camera,
   ClipboardPlus,
@@ -10,13 +9,13 @@ import {
   Globe,
   HeartPulse,
   LogOut,
-  Shield,
   ShieldAlert,
   UserCheck,
   Users,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { CreaseGuardLogo } from '@/components/ui/CreaseGuardLogo';
 import { useAppData } from '@/context/AppDataContext';
 import { LANGUAGE_LABELS, t } from '@/i18n/translations';
 import { cn } from '@/lib/utils';
@@ -147,9 +146,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 bg-white/95 backdrop-blur-xl border-r border-black/[0.08]">
         <div className="flex items-center gap-3 px-5 py-5 border-b border-black/[0.06]">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-sm">
-            <Shield className="h-5 w-5" />
-          </div>
+          <CreaseGuardLogo className="h-10 w-10 rounded-2xl shadow-sm" />
           <div>
             <div className="text-[15px] font-bold tracking-tight text-[#1D1D1F]">CreaseGuard</div>
             <div className="text-[11px] font-medium text-[#6E6E73]">Bowling Passport</div>
@@ -216,9 +213,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
             <div className="flex items-center gap-2 min-w-0">
               <div className="flex items-center gap-2 lg:hidden">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#16A34A] text-white">
-                  <Activity className="h-4 w-4" />
-                </div>
+                <CreaseGuardLogo className="h-7 w-7 rounded-lg shadow-2xs" />
                 <span className="whitespace-nowrap font-bold tracking-tight text-[#1D1D1F] text-base">
                   CreaseGuard
                 </span>

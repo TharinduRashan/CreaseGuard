@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
+import { CreaseGuardLogo } from '@/components/ui/CreaseGuardLogo';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Primitives';
 import type { UserRole } from '@/types/domain';
 
@@ -45,9 +45,7 @@ export const AuthPage: React.FC = () => {
     <div className="min-h-screen bg-[#F5F5F7] flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6 animate-ios-in">
         <div className="text-center space-y-2">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-md">
-            <Shield className="h-7 w-7" />
-          </div>
+          <CreaseGuardLogo className="mx-auto h-14 w-14 rounded-2xl shadow-md" />
           <h1 className="text-3xl font-bold tracking-tight text-[#1D1D1F]">CreaseGuard</h1>
           <p className="text-sm text-[#6E6E73]">
             Protect Every Spell, Preserve Every Fast Bowler

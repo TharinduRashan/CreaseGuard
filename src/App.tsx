@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
-import { Shield, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
+import { CreaseGuardLogo } from '@/components/ui/CreaseGuardLogo';
 import { AppDataProvider, useAppData } from '@/context/AppDataContext';
 import { AppShell } from '@/components/layout/AppShell';
 import { AuthPage } from '@/pages/AuthPage';
@@ -47,9 +48,7 @@ const ProtectedRoutes: React.FC = () => {
   if (isLoadingWorkspace) {
     return (
       <div className="min-h-screen bg-[#F5F5F7] flex flex-col items-center justify-center gap-3">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-md animate-pulse">
-          <Shield className="h-7 w-7" />
-        </div>
+        <CreaseGuardLogo className="h-14 w-14 rounded-2xl shadow-md animate-pulse" />
         <p className="text-sm font-medium text-[#6E6E73]">Loading CreaseGuard...</p>
       </div>
     );
